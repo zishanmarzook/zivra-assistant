@@ -195,11 +195,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/v1/history":
             result = {"runs": Routines(server.directory).history()}
         else:
-            tasks = Tasks(server.directory).rows()
+            tasks = Tasks(server.directory)
             if self.path == "/api/v1/tasks":
-                result = {"tasks": [{"title": t[2], "priority": t[4], "due": t[5], "done": bool(t[6])} for t in tasks]}
+                result = {"tasks": [{"title": t[2], "priority": t[4], "due": t[5], "done": bool(t[6])} for t in tasks.rows()]}
             else:
-                result = {"model": server.model or None, "open_tasks": sum(not t[6] for t in tasks),
+                result = {"model": server.model or None, "open_tasks": tasks.open_count(),
                           "cpu_percent": psutil.cpu_percent(interval=0.1), "ram_percent": psutil.virtual_memory().percent}
         server.access.authorized(token)
         self.reply(200, result)

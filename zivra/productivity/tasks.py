@@ -48,6 +48,10 @@ class Tasks:
             return db.execute("INSERT INTO task(parent,title,category,priority,due,remind,repeat_days) VALUES(?,?,?,?,?,?,?)",
                               (parent,title.strip(),category.strip(),priority,due,bool(remind),repeat_days)).lastrowid
 
+    def open_count(self):
+        with self.database() as db:
+            return db.execute("SELECT count(*) FROM task WHERE done=0").fetchone()[0]
+
     def rows(self, query=""):
         with self.database() as db:
             return db.execute("""SELECT id,parent,title,category,priority,due,done FROM task

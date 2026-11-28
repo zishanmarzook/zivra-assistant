@@ -119,6 +119,8 @@ class MainWindow(QMainWindow):
         self.timer.timeout.connect(self.tick)
         self.timer.start(2000)
         self.tick()
+        self.navigation.currentTextChanged.connect(lambda page: self.refresh_workspace() if page == "Dashboard" else None)
+        self.refresh_workspace()
         for command, response in self.settings.history():
             self.add_message("YOU", command)
             self.add_message("ZIVRA", response)
@@ -149,7 +151,9 @@ class MainWindow(QMainWindow):
         column.addWidget(self.guide)
         self.guide.setVisible(not self.settings.get("onboarding_dismissed"))
         self.clock = self.text(column, "")
-        self.text(column, "PERSONAL SYSTEM / LOCAL FIRST\nYour command console, rebuilt from ZIVRA V2.")
+        self.workspace_summary = self.text(column, "Checking local workspace…")
+        self.workspace_summary.setTextFormat(Qt.TextFormat.PlainText)
+        self.workspace_reading = False
         grid = QGridLayout()
         self.metric_labels = {}
         for index, name in enumerate(("CPU", "Memory", "Network", "Battery")):
@@ -169,6 +173,28 @@ class MainWindow(QMainWindow):
         self.recent.setMaximumWidth(16777215)
         self.recent.setMinimumWidth(0)
         column.addWidget(self.recent, 1)
+
+    def refresh_workspace(self):
+        if self.workspace_reading or self.quitting:
+            return
+        self.workspace_reading = True
+        def read():
+            return (self.tasks.store.open_count(), self.memory.store.state(), len(self.knowledge.store.documents()),
+                    sum(row[4] for row in self.routines.store.schedules()))
+        def updated(value, error):
+            self.workspace_reading = False
+            if error:
+                self.workspace_summary.setText("Workspace unavailable · " + error)
+                return
+            tasks, memory, documents, schedules = value
+            device = self.companion.server.access.status()[0] if self.companion.server else ""
+            agents = int(self.agents.task is not None) + int(self.centre.busy)
+            model = self.ai.models.currentText() or "No model selected"
+            self.workspace_summary.setText(f"Ollama (last discovery) · {self.ai.discovery_status} · {model}\n"
+                f"{tasks} open tasks · {agents} active objectives/agents · {documents} documents · "
+                f"{schedules} enabled schedules\nMemory {'enabled' if memory else 'disabled'} · "
+                f"Companion {'paired' if device else 'no paired device'}")
+        self.start_job(read, updated)
 
     def dismiss_guide(self):
         self.settings.set("onboarding_dismissed", True)
@@ -369,6 +395,9 @@ class MainWindow(QMainWindow):
         self.activateWindow()
 
     def start_job(self, function, callback):
+        if len(self.jobs) >= 12:
+            QTimer.singleShot(0, lambda: callback(None, "Worker queue is full. Retry when active work finishes."))
+            return
         job = Job(function)
         self.jobs.add(job)
 

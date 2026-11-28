@@ -38,6 +38,7 @@ class ChatPage(QWidget):
         self.busy = False
         self.question = ""
         self.answer = ""
+        self.discovery_status = "Not checked"
         self.last_report = "Refresh to discover installed models."
         layout = QVBoxLayout(self)
         toolbar = QHBoxLayout()
@@ -201,6 +202,7 @@ class ChatPage(QWidget):
         self.question = ""
         self.forget_proposal()
         self.models.clear()
+        self.discovery_status = "Checking"
         self.status.setText("Checking local Ollama…")
         self.controls()
         self.provider.discover()
@@ -263,6 +265,8 @@ class ChatPage(QWidget):
         self.log.setTextCursor(cursor)
 
     def finish(self, error):
+        if not self.question:
+            self.discovery_status = "Unavailable" if error else "Connected"
         if self.question:
             if self.pending and not error and not self.answer.strip():
                 self.answer = f"[Proposed {self.pending.name} for review]"

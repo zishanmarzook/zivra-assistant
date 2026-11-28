@@ -211,7 +211,7 @@ class Routines:
             try:
                 if action.when == "If open tasks":
                     from .tasks import Tasks
-                    if not any(not row[-1] for row in Tasks(self.directory).rows()):
+                    if not Tasks(self.directory).open_count():
                         results.append(f"Skipped {step}: condition unmet.")
                         continue
                 tool = REGISTRY[TOOLS[action.label]]
