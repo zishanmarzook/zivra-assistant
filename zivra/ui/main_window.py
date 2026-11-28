@@ -4,20 +4,35 @@ from pathlib import Path
 
 from PySide6.QtCore import QThreadPool, QTimer, Qt
 from PySide6.QtGui import QAction, QIcon
-from PySide6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QGridLayout,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QGridLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QMainWindow, QMenu, QMessageBox,
     QPushButton, QStackedWidget, QSystemTrayIcon, QTableWidget, QTableWidgetItem,
     QTextBrowser, QVBoxLayout, QWidget, QHeaderView, QAbstractItemView)
 
 from zivra import __version__
+from zivra.integrations.catalog import INTEGRATIONS, availability
 from zivra.core.assistant import Assistant
 from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
+from zivra.ui.screen import ScreenPage
+from zivra.ui.model_lab import ModelLab
+from zivra.ui.privacy import PrivacyPage
+from zivra.ui.search import SearchPage
+from zivra.ui.compact import CompactWindow
+from zivra.ui.centre import CommandCentre
+from zivra.ui.agents import AgentPage
+from zivra.ui.routines import RoutinePanel
+from zivra.ui.speech import SpeechPanel
+from zivra.ui.tasks import TaskPage
+from zivra.ui.laboratory import Laboratory
+from zivra.ui.memory import MemoryPage
+from zivra.ui.knowledge import KnowledgePage
+from zivra.ui.ai_chat import ChatPage
 from zivra.ui.theme import STYLE
 from zivra.ui.workers import Job
 
-PAGES = ("Dashboard", "AI Chat", "Voice Assistant", "Applications", "Automation",
-         "Integrations", "System Monitor", "File Manager", "Plugins", "Settings")
+PAGES = ("Dashboard", "Commands", "Command Centre", "Search", "Screen", "AI Chat", "Knowledge", "Memory", "Agents", "Tasks", "Voice Assistant", "Applications", "Automation",
+         "Integrations", "System Monitor", "File Manager", "Plugins", "Model Lab", "Laboratory", "Security and privacy", "Companion", "Settings")
 
 
 class MainWindow(QMainWindow):
@@ -44,7 +59,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(shell)
         layout = QHBoxLayout(shell)
         layout.setContentsMargins(16, 16, 16, 16)
-        self.navigation = QListWidget()
+        self.navigation = QListWidget(objectName="navigation")
         self.navigation.addItems(PAGES)
         layout.addWidget(self.navigation)
         self.pages = QStackedWidget()
@@ -63,20 +78,49 @@ class MainWindow(QMainWindow):
         self.navigation.setCurrentRow(0)
         self.build_dashboard()
         self.build_chat()
+        self.lab = Laboratory(self)
+        self.layouts["Laboratory"].addWidget(self.lab)
+        self.ai = ChatPage(self, run_job=self.start_job, dispatch=self.assistant.dispatch_reviewed, observe=self.lab.record)
+        self.layouts["AI Chat"].addWidget(self.ai)
+        self.centre = CommandCentre(self)
+        self.layouts["Command Centre"].addWidget(self.centre)
+        self.screen_page = ScreenPage(self)
+        self.layouts["Screen"].addWidget(self.screen_page)
+        self.knowledge = KnowledgePage(self)
+        self.layouts["Knowledge"].addWidget(self.knowledge)
+        self.memory = MemoryPage(self)
+        self.layouts["Memory"].addWidget(self.memory)
+        self.memory.revoked.connect(self.centre.revoke_memory)
+        self.agents = AgentPage(self)
+        self.layouts["Agents"].addWidget(self.agents)
+        self.tasks = TaskPage(self)
+        self.layouts["Tasks"].addWidget(self.tasks)
         self.build_voice()
         self.build_applications()
         self.build_automation()
+        self.search_page = SearchPage(self)
+        self.layouts["Search"].addWidget(self.search_page)
+        self.model_lab = ModelLab(self)
+        self.layouts["Model Lab"].addWidget(self.model_lab)
+        self.privacy = PrivacyPage(self)
+        self.layouts["Security and privacy"].addWidget(self.privacy)
+        from zivra.ui.companion import CompanionPage
+        self.companion = CompanionPage(self)
+        self.layouts["Companion"].addWidget(self.companion)
         self.build_integrations()
         self.build_monitor()
         self.build_files()
         self.build_plugins()
         self.build_settings()
+        self.compact = None
         self.install_tray()
         self.statusBar().showMessage("LOCAL COMMAND ENGINE • No cloud model • Microphone off")
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(2000)
         self.tick()
+        self.navigation.currentTextChanged.connect(lambda page: self.refresh_workspace() if page == "Dashboard" else None)
+        self.refresh_workspace()
         for command, response in self.settings.history():
             self.add_message("YOU", command)
             self.add_message("ZIVRA", response)
@@ -99,8 +143,17 @@ class MainWindow(QMainWindow):
 
     def build_dashboard(self):
         column = self.layouts["Dashboard"]
+        self.guide = QWidget()
+        intro = QVBoxLayout(self.guide)
+        self.text(intro, "Getting started · Commands and workflows work offline. For chat, start Ollama with an installed local model, then refresh AI Chat. On a low-memory laptop, start with a small model and one request at a time.")
+        self.text(intro, "Memory stores only reviewed records. Knowledge indexes files you import. Command Centre previews permitted sources and asks before executing a proposed action.")
+        self.button(intro, "Dismiss guide", self.dismiss_guide)
+        column.addWidget(self.guide)
+        self.guide.setVisible(not self.settings.get("onboarding_dismissed"))
         self.clock = self.text(column, "")
-        self.text(column, "PERSONAL SYSTEM / LOCAL FIRST\nYour command console, rebuilt from ZIVRA V2.")
+        self.workspace_summary = self.text(column, "Checking local workspace…")
+        self.workspace_summary.setTextFormat(Qt.TextFormat.PlainText)
+        self.workspace_reading = False
         grid = QGridLayout()
         self.metric_labels = {}
         for index, name in enumerate(("CPU", "Memory", "Network", "Battery")):
@@ -113,6 +166,7 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout()
         for title, command in (("System report", "system status"), ("Open files", "open files"), ("Open Spotify", "open spotify")):
             self.button(row, title, lambda checked=False, c=command: self.submit(c))
+        self.button(row, "Compact assistant", self.open_compact)
         column.addLayout(row)
         self.text(column, "RECENT COMMANDS / Current session")
         self.recent = QListWidget()
@@ -120,9 +174,35 @@ class MainWindow(QMainWindow):
         self.recent.setMinimumWidth(0)
         column.addWidget(self.recent, 1)
 
+    def refresh_workspace(self):
+        if self.workspace_reading or self.quitting:
+            return
+        self.workspace_reading = True
+        def read():
+            return (self.tasks.store.open_count(), self.memory.store.state(), len(self.knowledge.store.documents()),
+                    sum(row[4] for row in self.routines.store.schedules()))
+        def updated(value, error):
+            self.workspace_reading = False
+            if error:
+                self.workspace_summary.setText("Workspace unavailable · " + error)
+                return
+            tasks, memory, documents, schedules = value
+            device = self.companion.server.access.status()[0] if self.companion.server else ""
+            agents = int(self.agents.task is not None) + int(self.centre.busy)
+            model = self.ai.models.currentText() or "No model selected"
+            self.workspace_summary.setText(f"Ollama (last discovery) · {self.ai.discovery_status} · {model}\n"
+                f"{tasks} open tasks · {agents} active objectives/agents · {documents} documents · "
+                f"{schedules} enabled schedules\nMemory {'enabled' if memory else 'disabled'} · "
+                f"Companion {'paired' if device else 'no paired device'}")
+        self.start_job(read, updated)
+
+    def dismiss_guide(self):
+        self.settings.set("onboarding_dismissed", True)
+        self.guide.hide()
+
     def build_chat(self):
-        column = self.layouts["AI Chat"]
-        self.text(column, "Local rule-based commands. Conversational AI, streaming and model providers are planned. No API key is required.")
+        column = self.layouts["Commands"]
+        self.text(column, "Run a supported command, or open AI Chat to talk with a local model.")
         self.chat = QTextBrowser()
         self.chat.setOpenExternalLinks(False)
         column.addWidget(self.chat, 1)
@@ -141,12 +221,21 @@ class MainWindow(QMainWindow):
 
     def build_voice(self):
         column = self.layouts["Voice Assistant"]
-        self.text(column, "EXPERIMENTAL / Retained V2 Windows offline speech recognition.\nUses the default Windows microphone and an installed English recognizer. No wake-word monitoring. Voice output and microphone selection are planned for Phase 2.")
+        self.text(column, "EXPERIMENTAL / Retained V2 Windows offline speech recognition.\nUses the default Windows microphone and an installed English recognizer. Review the transcription before submitting a command.")
         self.voice_state = self.text(column, "Microphone off")
         self.listen_button = self.button(column, "Listen once (up to 8 seconds)", self.listen)
         self.listen_button.setEnabled(IS_WINDOWS)
         if not IS_WINDOWS:
             self.text(column, "Speech recognition requires Windows; this Linux environment cannot validate microphone behavior.")
+        self.transcription = QLineEdit(placeholderText="Review or edit the recognized command")
+        self.transcription.setMaxLength(512)
+        column.addWidget(self.transcription)
+        self.button(column, "Submit reviewed command", lambda: self.submit(self.transcription.text().strip()))
+        self.voice_send = self.button(column, "Send reviewed transcript to AI Chat", self.voice_chat)
+        self.voice_send.setShortcut("Ctrl+Return")
+        self.listen_button.setShortcut("Ctrl+Shift+L")
+        self.speech = SpeechPanel(self)
+        column.addWidget(self.speech)
         column.addStretch()
 
     def build_applications(self):
@@ -173,22 +262,39 @@ class MainWindow(QMainWindow):
 
     def build_automation(self):
         column = self.layouts["Automation"]
-        self.text(column, "MANUAL WORKFLOW / System report\nPermission: system.read • One read-only step • Stops on failure\nWorkflow editing, scheduling and file organization are planned.")
+        self.text(column, "MANUAL WORKFLOW / System report\nPermission: system.read • One read-only step • Stops on failure\nCreate a local workflow below using read-only report steps.")
         self.button(column, "Run system report", self.workflow)
         self.workflow_log = QTextBrowser()
+        self.routines = RoutinePanel(self)
+        column.addWidget(self.routines)
         column.addWidget(self.workflow_log, 1)
 
     def build_integrations(self):
         column = self.layouts["Integrations"]
-        for name, status, command in (
-            ("Spotify", "Shortcut and Windows media keys only. No OAuth or playback data connection.", "open spotify"),
-            ("iPhone / Phone Link", "Opens Windows Phone Link. Pair there; ZIVRA has no phone data access.", "open phone link"),
-            ("Instagram", "Browser shortcut only. No messages connected. Official messaging needs account eligibility and Meta permissions.", "open instagram"),
-            ("GhostLink", "Backend absent from supplied ZIP. Configure its executable alias in Applications. No paired devices or transfers.", "open ghostlink"),
-        ):
-            self.text(column, f"{name.upper()} / NOT CONNECTED\n{status}")
-            self.button(column, f"Launch {name}", lambda checked=False, c=command: self.submit(c))
+        self.integrations = QComboBox()
+        self.integrations.addItems([binding.name for binding in INTEGRATIONS])
+        column.addWidget(self.integrations)
+        self.integration_detail = self.text(column, "")
+        self.integration_action = self.button(column, "Open", self.open_integration)
+        self.integrations.currentIndexChanged.connect(self.integration_status)
+        self.navigation.currentTextChanged.connect(lambda name: self.integration_status() if name == "Integrations" else None)
+        self.integration_status()
         column.addStretch()
+
+    def integration_status(self):
+        binding = INTEGRATIONS[self.integrations.currentIndex()]
+        state = availability(binding, windows=IS_WINDOWS, launcher="applications" in self.assistant.plugins.plugins)
+        self.integration_detail.setText(f"{state}\n\nRequirements · {binding.requirements}\n"
+                        f"Authentication · {binding.authentication}\nCapability · {binding.capability}\nAdapter v{binding.version}")
+        self.integration_action.setText(binding.operation)
+        self.integration_action.setEnabled(bool(binding.page) or (IS_WINDOWS and "applications" in self.assistant.plugins.plugins))
+
+    def open_integration(self):
+        binding = INTEGRATIONS[self.integrations.currentIndex()]
+        if binding.page:
+            self.navigation.setCurrentRow(PAGES.index(binding.page))
+        else:
+            self.submit(binding.command)
 
     def build_monitor(self):
         column = self.layouts["System Monitor"]
@@ -253,6 +359,7 @@ class MainWindow(QMainWindow):
         restore = QAction("Restore ZIVRA", self)
         restore.triggered.connect(self.restore)
         menu.addAction(restore)
+        menu.addAction("Compact assistant", self.open_compact)
         quit_action = QAction("Quit", self)
         quit_action.triggered.connect(self.request_quit)
         menu.addAction(quit_action)
@@ -260,12 +367,37 @@ class MainWindow(QMainWindow):
         self.tray.activated.connect(lambda reason: self.restore() if reason == QSystemTrayIcon.ActivationReason.Trigger else None)
         self.tray.show()
 
+    def open_compact(self):
+        if self.compact is None:
+            self.compact = CompactWindow(self)
+        self.compact.showNormal()
+        self.compact.raise_()
+        self.compact.activateWindow()
+
+    def submit_chat_text(self, text):
+        chat = self.ai
+        if self.quitting or chat.busy or not text.strip() or not chat.models.currentText() or chat.entry.toPlainText():
+            return False
+        chat.allow.setChecked(False)
+        chat.entry.setPlainText(text.strip())
+        chat.generate()
+        return chat.busy
+
+    def voice_chat(self):
+        if self.submit_chat_text(self.transcription.text()):
+            self.navigation.setCurrentRow(PAGES.index("AI Chat"))
+        else:
+            self.voice_state.setText("Select a local model and finish any existing chat draft before sending.")
+
     def restore(self):
         self.showNormal()
         self.raise_()
         self.activateWindow()
 
     def start_job(self, function, callback):
+        if len(self.jobs) >= 12:
+            QTimer.singleShot(0, lambda: callback(None, "Worker queue is full. Retry when active work finishes."))
+            return
         job = Job(function)
         self.jobs.add(job)
 
@@ -328,7 +460,7 @@ class MainWindow(QMainWindow):
         def recognized(value, error):
             self.voice_state.setText("Microphone off" + (f" • {error}" if error else ""))
             if value:
-                self.submit(value)
+                self.transcription.setText(value)
 
         if not self.foreground(listen_once, recognized):
             self.voice_state.setText("Microphone off • Wait for the current task")
@@ -347,6 +479,7 @@ class MainWindow(QMainWindow):
         if error:
             self.monitor_text.setText("Metrics unavailable: " + error)
             return
+        self.lab.resources.setText(f"CPU {metrics['cpu']:.0f}%   ·   RAM {metrics['memory']:.0f}%   ·   Process {metrics['rss_mb']:.1f} MB")
         values = {"CPU": f"{metrics['cpu']:.0f}%", "Memory": f"{metrics['memory']:.0f}%",
                   "Network": "Sampling…" if metrics['network_kbps'] is None else f"{metrics['network_kbps']:.1f} KB/s",
                   "Battery": "Not reported" if metrics['battery'] is None else f"{metrics['battery']:.0f}%"}
@@ -458,6 +591,7 @@ class MainWindow(QMainWindow):
         if not self.confirm("Delete ZIVRA preferences and history? Windows startup registration will be unchanged."):
             return
         self.settings.reset()
+        self.guide.show()
         self.clear_chat()
         self.history_check.setChecked(False)
         self.tray_check.setChecked(True)
@@ -470,6 +604,17 @@ class MainWindow(QMainWindow):
         self.refresh_plugins()
 
     def request_quit(self):
+        self.companion.stop()
+        if self.compact:
+            self.compact.hide()
+        self.ai.provider.cancel()
+        self.agents.cancel()
+        self.centre.cancel()
+        self.model_lab.cancel()
+        self.screen_page.clear()
+        self.speech.silence()
+        self.routines.cancelled.set()
+        self.routines.scheduled_stop.set()
         self.quitting = True
         self.timer.stop()
         if self.jobs:
@@ -489,6 +634,13 @@ class MainWindow(QMainWindow):
             event.ignore()
             self.request_quit()
         else:
+            self.companion.stop()
+            self.ai.provider.cancel()
+            self.agents.cancel()
+            self.centre.cancel()
+            self.model_lab.cancel()
+            self.screen_page.clear()
+            self.speech.silence()
             self.timer.stop()
             self.assistant.shutdown()
             event.accept()

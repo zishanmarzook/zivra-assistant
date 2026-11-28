@@ -24,3 +24,5 @@
 Development Git updates and end-user releases are separate. An automatic updater
 is planned, not implemented. No remote push, PR, tag or release is implied by a
 local commit. Initial migration commits can exist locally before remote publication.
+
+For 0.4.0rc1 use the [current release checklist](RELEASE-CHECKLIST.md). The Windows job validates PE version metadata and writes SHA256SUMS.txt after running the packaged smoke check. Match the artifact to its Actions run and commit. Release candidate packaging does not imply that live-model, device or licensing review has completed.

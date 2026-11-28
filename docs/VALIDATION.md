@@ -1,4 +1,8 @@
-# Current-instance validation
+# Validation
+
+For current results, review the [Phase 4 handoff](PHASE-4.md) and [release checklist](RELEASE-CHECKLIST.md). The [Phase 3 baseline](PHASE-3.md) had 100 automated tests.
+
+## Original reconstruction baseline
 
 Validated in the Linux cloud environment with Python 3.12 and PySide6 6.10.2.
 

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#161719"><title>ZIVRA Companion</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/style.css"></head>
+<body><main><header><img src="/icon.png" width="40" height="40" alt=""><h1>ZIVRA Companion</h1></header>
+<p id="status" role="status">Disconnected</p>
+<section id="pair"><h2>Pair with your desktop</h2><p>In ZIVRA, open Companion and issue a code. Use it here within two minutes.</p>
+<form><label>Browser name<input name="device" value="My browser" maxlength="40" required></label>
+<label>Pairing code<input name="code" autocomplete="off" spellcheck="false" maxlength="64" required></label><button>Connect</button></form></section>
+<section id="session" hidden><nav aria-label="Companion views"><button data-view="home">Home</button><button data-view="tasks">Tasks</button><button data-view="history">Run history</button></nav>
+<h2 id="title">Home</h2><div id="results" aria-live="polite"></div><footer><button id="refresh">Refresh</button><button id="disconnect">Disconnect</button></footer></section>
+<p class="privacy">Local browser preview. Private results stay in this tab’s memory. Sessions expire after 15 minutes.</p>
+</main><script src="/app.js"></script></body></html>

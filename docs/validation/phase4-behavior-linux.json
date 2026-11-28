@@ -1,0 +1,117 @@
+{
+  "dataset": "zivra-behavior-v2",
+  "provider": "deterministic fixtures",
+  "model": null,
+  "configuration": {
+    "python": "3.12.14",
+    "qt": "offscreen"
+  },
+  "categories": {
+    "citation_support": {
+      "passed": 6,
+      "total": 6,
+      "seconds": 0.039
+    },
+    "migration_rollback": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.004
+    },
+    "workflow_recovery": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.011
+    },
+    "agent_recovery": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.003
+    },
+    "conversation": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.826
+    },
+    "source_analysis": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.003
+    },
+    "structured_response": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.544
+    },
+    "backup_integrity": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.065
+    },
+    "mobile_auth": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.16
+    },
+    "retrieval": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.015
+    },
+    "citation_sources": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.748
+    },
+    "memory_relevance": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.013
+    },
+    "tool_schema": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.0
+    },
+    "unauthorized_tool": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.001
+    },
+    "agent_completion": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.003
+    },
+    "cancellation": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.516
+    },
+    "planning_limits": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.001
+    },
+    "provider_failures": {
+      "passed": 3,
+      "total": 3,
+      "seconds": 2.566
+    },
+    "prompt_injection": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.521
+    },
+    "context_budget": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.0
+    },
+    "schedule_reliability": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.017
+    }
+  },
+  "passed": true
+}

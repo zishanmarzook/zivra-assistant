@@ -5,15 +5,24 @@ are an additional command boundary, not isolation for untrusted Python code.
 """
 import threading
 from zivra.core.permissions import Permissions
+from zivra.plugins.runtime_info import create as runtime_info
 from zivra.plugins.base import Manifest, Plugin
 from zivra.system.performance import system_report
 from zivra.system.windows import launch_app, media_key, MEDIA_KEYS
 
 
 def bundled(settings):
+    def launch(intent):
+        if intent.action == "launch_builtin":
+            if intent.detail not in {"calculator", "notepad"}:
+                raise PermissionError("Unsupported reviewed launch target.")
+            return launch_app(intent.detail, {})
+        return launch_app(intent.detail, settings.get("application_aliases"))
+
     return {
+        "runtime": runtime_info,
         "system": lambda: Plugin(Manifest("system", "System monitor", "0.3.0", "Read-only system information", ("status",), ("system.read",), ("psutil",)), lambda _: system_report()),
-        "applications": lambda: Plugin(Manifest("applications", "Applications", "0.3.0", "Known Windows applications and approved executable aliases", ("launch",), ("applications.launch",), configuration_schema={"application_aliases": "alias → absolute .exe path"}), lambda intent: launch_app(intent.detail, settings.get("application_aliases"))),
+        "applications": lambda: Plugin(Manifest("applications", "Applications", "0.3.0", "Known Windows applications and approved executable aliases", ("launch", "launch_builtin"), ("applications.launch",), configuration_schema={"application_aliases": "alias → absolute .exe path"}), launch),
         "media": lambda: Plugin(Manifest("media", "Windows media", "0.3.0", "Media keys for the active Windows session", tuple(MEDIA_KEYS), ("media.control",)), lambda intent: media_key(intent.action)),
     }
 
@@ -32,6 +41,8 @@ class PluginManager:
         plugin = None
         try:
             plugin = self.factories[identifier]()
+            if type(plugin.manifest.api_version) is not int or plugin.manifest.api_version != 1:
+                raise ValueError("Unsupported plugin API version")
             if plugin.manifest.identifier != identifier:
                 raise ValueError("Plugin identifier mismatch")
             Permissions().require(plugin.manifest.permissions)

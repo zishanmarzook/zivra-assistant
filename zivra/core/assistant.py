@@ -4,7 +4,7 @@ from zivra.plugins.manager import PluginManager
 
 HELP = ("Local commands: open Spotify / Instagram / Phone Link / GhostLink / Chrome / browser / Files / Downloads / Settings / ChatGPT / Notepad / Calculator / Task Manager / Roblox Studio; "
         "system status; pause music; next song; previous song; volume up/down; mute. "
-        "Configure executable aliases in Applications. No conversational model or account API is connected.")
+        "Configure executable aliases in Applications. Use AI Chat for local model conversations.")
 
 
 class Assistant:
@@ -31,6 +31,24 @@ class Assistant:
             response = f"Could not complete action: {error}"
         self.settings.record(command, response)
         return response
+
+    def dispatch_reviewed(self, intent):
+        from threading import Event
+        from zivra.tools.local import Context, REGISTRY, run_tool
+        from zivra.productivity.tasks import Tasks
+        if intent.action in ("knowledge.search", "memory.search"):
+            ctx = Context(self.settings.directory, self.plugins.execute)
+            return run_tool(intent.action, {"query": intent.detail}, ctx,
+                            frozenset({REGISTRY[intent.action].capability}), Event())
+        if intent.action == "task.create":
+            identifier = Tasks(self.settings.directory).add(intent.detail)
+            return f"Created task #{identifier}."
+        if intent.action == "task.search":
+            rows = Tasks(self.settings.directory).rows(intent.detail)
+            return "\n".join(f"#{r[0]} {r[2]}" for r in rows[:20]) or "No matching tasks."
+        if intent.action == "workflow.system_report":
+            return run_workflow(SYSTEM_REPORT, self.plugins.execute, raise_on_failure=True)
+        return self.plugins.execute(intent)
 
     def system_workflow(self):
         return run_workflow(SYSTEM_REPORT, self.plugins.execute)

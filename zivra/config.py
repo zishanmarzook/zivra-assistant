@@ -9,7 +9,7 @@ import sqlite3
 
 DEFAULTS = {"enabled_plugins": ["system", "applications", "media"],
             "application_aliases": {}, "remember_history": False,
-            "minimize_to_tray": True}
+            "minimize_to_tray": True, "onboarding_dismissed": False}
 
 
 def data_directory() -> Path:
@@ -23,10 +23,10 @@ def data_directory() -> Path:
 def validate_setting(key, value):
     if key not in DEFAULTS:
         raise ValueError(f"Unknown setting: {key}")
-    if key in ("remember_history", "minimize_to_tray") and type(value) is not bool:
+    if key in ("remember_history", "minimize_to_tray", "onboarding_dismissed") and type(value) is not bool:
         raise ValueError("Expected a boolean preference")
     if key == "enabled_plugins" and (not isinstance(value, list) or
-            any(x not in {"system", "applications", "media"} for x in value)):
+            any(x not in {"system", "applications", "media", "runtime"} for x in value)):
         raise ValueError("Only bundled plugins may be enabled")
     if key == "application_aliases":
         if not isinstance(value, dict):
@@ -44,12 +44,16 @@ class Settings:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.path = self.directory / "settings.sqlite3"
         with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version > 1:
                 raise RuntimeError("Settings were created by a newer ZIVRA; use that version")
             if version == 0:
                 db.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
                 db.execute("CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, command TEXT NOT NULL, response TEXT NOT NULL)")
+                # Check pre-existing tables before declaring the migration complete.
+                db.execute("SELECT key,value FROM settings LIMIT 0")
+                db.execute("SELECT id,command,response FROM history LIMIT 0")
                 db.execute("PRAGMA user_version=1")
 
     @contextmanager

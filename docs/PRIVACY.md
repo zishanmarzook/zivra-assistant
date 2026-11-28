@@ -1,0 +1,35 @@
+# Privacy and local data
+
+Temporary chat sessions, model choices and generation settings live in process memory. Explicitly saved checkpoints are described below. Exiting ZIVRA drops them. Closing to tray keeps the process alive. Copy answer places the answer on the OS clipboard, which can have its own history or sync settings.
+
+Model discovery and generation contact 127.0.0.1:11434 explicitly. The client bypasses proxies, declines redirects and filters remote-backed catalog entries. Your Ollama installation and its configuration must be trusted. Only select local models. Imported excerpts accompany questions in document chats. ZIVRA writes no prompt logs. The local provider, OS, crash dumps and backups have separate retention policies.
+
+**Stored data.** Settings and optional command history use settings.sqlite3. Importing a document deliberately saves a searchable text copy with its basename and content hash to knowledge.sqlite3 in the same data directory. Windows uses %LOCALAPPDATA%\ZIVRA. Linux uses $XDG_DATA_HOME/zivra or ~/.local/share/zivra. ZIVRA_DATA_DIR overrides the location. No account tokens are needed. Knowledge data is unencrypted.
+
+**Deletion and backup.** Remove deletes the indexed document and its passages. Previously retrieved excerpts in a chat last until that session is deleted or ZIVRA exits. Settings history controls apply to commands only. For a backup, quit from the tray and copy the data directory. Restore it while ZIVRA is closed using a compatible version. To erase the entire knowledge library, quit and delete knowledge.sqlite3 and its SQLite sidecars if present. SQLite logical deletion does not guarantee forensic erasure.
+
+**Execution.** Commands explicitly submitted, including reviewed transcriptions, use existing trusted routes. Native tool proposals in ordinary AI chat require both per-send enablement and separate confirmation. Document chats disable tools. Browser and application shortcuts may open programs with their own network access. Voice starts only on explicit activation.
+
+## Platform memory and agents
+
+Personal memory starts disabled. Turning it on permits explicit writes in Memory. Propose from chat extracts an editable candidate from the latest user turn. Save reviewed content commits it. Capture chat copies completed question/answer pairs into the editor for review. Open in chat restores a working copy. Later turns are temporary until captured again. Disabling memory pauses access. Reset memory deletes stored records and checkpoints and disables future writes. Close any open chat copies separately. Imported knowledge, tasks, workflows, clipboard contents, exports and external backups have independent lifetimes.
+
+Memory lives in memory.sqlite3 and JSON exports are plaintext. The editor and importer reject common recognizable credential formats, but a free-text checker cannot recognize every password. Review all content before saving. A personal-memory lookup needs enabled memory. A native proposal to read or change data still requires the desktop's approval. Relevant memory enters chat only through an explicit action. Agents can use collected evidence for synthesis only when the report option is selected.
+
+Knowledge schema 2 adds normalized vectors in the local database. Embedding requests send selected chunks or the query to Ollama at 127.0.0.1. Indexing is explicit and incremental. Neither discovery nor embedding installs models. The Developer agent reads capped excerpts from explicitly selected source files. Files inspects direct directory entries. It reports possible duplicates by file size. No source edits or file moves are executed.
+
+Tasks and manual workflows use tasks.sqlite3 and routines.sqlite3. Requested reminders show titles in the status bar and available tray notifications while the application runs. These may be visible to people looking at the device. Delete a task from Tasks or a named workflow from Automation. Quit before backing up or removing database files. Laboratory measurements are session-only and exclude prompt bodies, source excerpts and tool arguments. Agent results and retrieved passages remain visible in the corresponding workspace. Voice recognition now requires explicit submission after transcript review. Reading a chat answer aloud requires enabling speech and pressing Speak.
+
+## Command Centre, Search and Screen
+
+Project selection authorizes a bounded read of supported local source and metadata. Project paths and evidence remain in the current desktop session. Enabling synthesis sends labeled excerpts to the selected model on loopback. A project may contain sensitive information that filename and content filters cannot recognize. Inspect the evidence before including personal projects in model-assisted work. Security can clear file selections and pending chat proposals. Revoking access affects future work. Existing on-screen reports, copied text and data already sent to a provider may remain.
+
+Temporary objectives exclude saved memory. Global Search reads current local stores and displays excerpts; saved memory search requires consent. No additional persistent search corpus is created. The workflow and task databases now also retain due times and recurrence. The routines database keeps bounded local execution history, including workflow name, trigger, time and status. Disable a schedule in Automation to stop further claims. Local reminder notifications can reveal task titles.
+
+Screen reads a display once after manual activation. Preview, discard or submit the capture. Submission sends a resized JPEG to the selected local vision model after a capability check. The capture is held in memory and cleared when leaving the screen page. Select a non-sensitive display before capture. Voice input opens on user activation. Compact chat shares the full application's active session. Model comparisons use the same loopback server. ZIVRA never needs a third-party account to run these features. [Device checklist](PHASE-3.md#device-acceptance-still-required)
+
+## Phase 4 retention
+
+Saving a non-temporary read-only objective creates a snapshot in `objectives.sqlite3`. Saved source excerpts and the objective can disclose private information. Delete the snapshot in Command Centre → Saved objectives. Data already copied into a snapshot has an independent lifetime from the imported source. Temporary, personal-memory and state-changing objectives cannot be saved this way.
+
+Optional profile archives contain plaintext reviewed data. Export explicitly selects memory and knowledge; a restore creates a separate profile. The companion starts disabled and listens only on the same computer. Pairing exposes task titles, due dates, workflow history, selected model and system utilization to the paired browser. Its token stays in tab memory. Only static UI assets can enter the offline cache. Revocation blocks subsequent reads; displayed or copied text can persist. [Backup and deletion](PHASE-4.md#backup-restore-and-deletion) · [Endpoint inventory](MOBILE-COMPANION.md)

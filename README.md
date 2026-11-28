@@ -1,8 +1,12 @@
-# ZIVRA
+# ZIVRA AI
 
-ZIVRA 0.3.0 is Phase 1 of the continuing Windows assistant, migrated from the
-user-supplied V2 Python console. It works without an AI model, cloud account,
-API key, Rainmeter, or administrator privileges.
+ZIVRA is a Windows-first, local-first AI desktop assistant. Use **Commands** for deterministic desktop actions, **AI Chat** for streaming Ollama conversations, or **Command Centre** to preview a multi-step objective. You choose which sources a plan can read. The result shows the evidence each step collected and any action that requires approval.
+
+![Command Centre inspecting a selected project in the running Linux desktop](docs/images/command-centre-linux.png)
+
+**Try it without a model.** Open Command Centre, choose a small Python project and enter `Review the project architecture`. Preview the plan and run it to see a bounded inventory, symbols and findings. To generate a written report, discover an installed model in AI Chat and enable local synthesis for the objective. Knowledge, saved memory, tasks, workflows and reviewed voice commands remain available through their own pages.
+
+The **0.4.0rc1** review candidate adds a model setup guide, interrupted-run recovery, explicit evidence checkpoints, profile backup and a read-only loopback companion. Real-model acceptance and physical Windows checks remain open. [Installation, model setup and screenshots](docs/PHASE-4.md) · [Release gates and rollback](docs/RELEASE-CHECKLIST.md) · [Companion setup](docs/MOBILE-COMPANION.md) · [Engineering guide](docs/ENGINEERING-GUIDE.md) · [Add a tool, agent, provider or integration](docs/EXTENDING-ZIVRA.md) · [Local data and privacy](docs/PRIVACY.md)
 
 ## Start on Windows 11
 
@@ -25,14 +29,14 @@ your organization's script policy; disabling verification is unnecessary.
 Try `help`, `system status`, `what's using my ram`, `open files`, `open spotify`,
 `open phone link`, `open chrome`, `pause music`, or `next song`.
 Failures are shown in the command conversation. Commands are explicit matches;
-there is no shell execution or model-generated action execution.
+native model proposals use a separate approval path in AI Chat.
 
 ## Development in the cloud / Linux
 
 The cloud environment is Linux. Core development, read-only monitoring, Qt
 offscreen tests and a Linux packaging smoke test work here. Windows launch,
 registry, media, microphone, tray interaction and executable behavior require
-Windows validation. No external service credentials are needed for Phase 1.
+Windows validation. The bundled features require no external account credentials.
 
 ```bash
 cd /workspace/zivra-assistant
@@ -56,7 +60,7 @@ hashes and platform markers. To intentionally refresh it, use
 review the changes, reinstall, and rerun the checks. The short requirements files
 list direct dependencies for reference; use the hash-verified lock for setup.
 
-## What Phase 1 provides
+## Desktop foundations
 
 - A resizable, monochrome PySide6 desktop with dashboard, command conversation,
   system metrics, recent commands, application aliases and feature controls.
@@ -77,12 +81,6 @@ list direct dependencies for reference; use the hash-verified lock for setup.
   quit waits for owned work to finish (speech subprocess timeout: 19 seconds).
 - Windows packaging recipe, launch/setup/build scripts, shortcut installation
   script, and CI for tests plus Windows package smoke testing.
-
-Some navigation pages deliberately describe later work: AI Chat currently routes
-local commands, File Manager offers folder shortcuts, Automation runs the single
-read-only workflow, and Integrations contains launch shortcuts with no account
-connections. They do not pretend to implement model conversations, file browsing,
-workflow editing, or connected-service status.
 
 ## Preferences, privacy and compatibility
 
@@ -128,8 +126,7 @@ On Windows after setup:
 
 The recipe produces `dist\ZIVRA\ZIVRA.exe` and companion files. Keep the **whole
 ZIVRA folder** together; this is a portable folder distribution. PyInstaller is
-platform-specific: a Linux build is not a Windows executable. No working Windows
-artifact is claimed until the Windows build and smoke test run successfully.
+platform-specific: a Linux build is not a Windows executable. GitHub Actions publishes the Windows folder after its executable passes the smoke test.
 
 Copy that folder to a permanent user-owned location, for example
 `%LOCALAPPDATA%\Programs\ZIVRA`, and launch `ZIVRA.exe`. To create shortcuts:

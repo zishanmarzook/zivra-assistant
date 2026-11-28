@@ -34,7 +34,8 @@ class Performance:
 
 def system_report():
     metrics = Performance().sample()
-    lines = [f"RAM: {metrics['memory']:.0f}% • available {metrics['available_gb']:.1f} GB",
+    battery = "Not reported" if metrics["battery"] is None else f"{metrics['battery']:.0f}%"
+    lines = [f"CPU: {metrics['cpu']:.0f}% • Battery: {battery}", f"RAM: {metrics['memory']:.0f}% • available {metrics['available_gb']:.1f} GB",
              f"Disk free: {metrics['disk_free_gb']:.1f} GB", "Largest visible processes by resident memory:"]
     processes = []
     for process in psutil.process_iter(["name", "memory_info"]):
