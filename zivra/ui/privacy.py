@@ -8,6 +8,8 @@ class PrivacyPage(QWidget):
         super().__init__(window)
         self.window = window
         layout = QVBoxLayout(self)
+        from zivra.ui.backup import BackupPanel
+        layout.addWidget(BackupPanel(window))
         self.details = QPlainTextEdit(readOnly=True)
         layout.addWidget(self.details, 1)
         for buttons in ((("Refresh", self.refresh), ("Clear project and agent selections", self.clear_paths),
