@@ -4,7 +4,7 @@ from pathlib import Path
 
 from zivra.memory.knowledge import Knowledge
 from zivra.memory.personal import PersonalMemory
-from zivra.productivity.routines import Routines
+from zivra.productivity.routines import Routines, validate
 from zivra.productivity.tasks import Tasks
 
 CATEGORIES = ("Knowledge", "Tasks", "Workflows", "Memory")
@@ -32,6 +32,7 @@ def search(directory: Path, query: str, category: str, include_memory: bool):
                       for r in Tasks(directory).rows(query)[:12])
     if category in ("All", "Workflows"):
         for name, steps in Routines(directory).all():
+            steps = [a.describe() for a in validate(steps)]
             if query.casefold() in " ".join([name,*steps]).casefold():
                 result.append(Match("Workflows", name, name, " → ".join(steps)))
                 if sum(m.kind == "Workflows" for m in result) >= 12:

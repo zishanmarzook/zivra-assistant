@@ -9,15 +9,45 @@ from threading import Event
 
 from zivra.tools.local import Context, REGISTRY, run_tool
 
-TOOLS = {"System report":"system.status", "Open tasks":"tasks.open", "Knowledge inventory":"knowledge.inventory"}
+TOOLS = {"System report":"system.status", "Open tasks":"tasks.open", "Knowledge inventory":"knowledge.inventory",
+         "Search knowledge":"knowledge.search", "Search saved memory":"memory.search", "Local date":"clock.local"}
 STEPS = tuple(TOOLS)
 INTERVALS = {"Once":0, "Daily":1, "Weekly":7}
 FORMAT = "%Y-%m-%d %H:%M"
 
 
+@dataclass(frozen=True)
+class Action:
+    label: str
+    query: str = ""
+    when: str = "Always"
+
+    @classmethod
+    def parse(cls, item):
+        if isinstance(item, str):
+            item = {"label":item}
+        if not isinstance(item, dict) or set(item) - {"label","query","when"}:
+            raise ValueError("Unsupported workflow action fields.")
+        action = cls(**item) if "label" in item else None
+        if not action or type(action.label) is not str or action.label not in TOOLS:
+            raise ValueError("Unknown workflow action.")
+        if type(action.query) is not str or len(action.query) > 180 or action.when not in ("Always","If open tasks"):
+            raise ValueError("Invalid workflow filter or condition.")
+        if action.query and not REGISTRY[TOOLS[action.label]].takes_query:
+            raise ValueError("This step does not accept a search term.")
+        if action.label.startswith("Search") and not action.query.strip():
+            raise ValueError("Enter a search term.")
+        return action
+
+    def describe(self):
+        return self.label + (f" ({self.query})" if self.query else "") + (
+            " · if open tasks" if self.when == "If open tasks" else "")
+
+
 def validate(steps):
-    if not isinstance(steps, list) or not 1 <= len(steps) <= 6 or any(type(s) is not str or s not in TOOLS for s in steps):
+    if not isinstance(steps, list) or not 1 <= len(steps) <= 6:
         raise ValueError("Choose one to six supported report steps.")
+    return [Action.parse(s) for s in steps]
 
 
 @dataclass(frozen=True)
@@ -25,7 +55,7 @@ class Occurrence:
     schedule: int
     run: int
     name: str
-    steps: tuple[str, ...]
+    steps: tuple
 
 
 class Routines:
@@ -141,21 +171,27 @@ class Routines:
             return db.execute("SELECT name,trigger,started,status FROM run ORDER BY id DESC LIMIT 50").fetchall()
 
     def run(self, steps, dispatch, cancel, *, name="Manual report", occurrence=None):
-        validate(steps)
+        actions = validate(steps)
         with self.database() as db:
             identifier = occurrence.run if occurrence else self._start(db, name, "Manual", datetime.now())
         deadline = monotonic() + 30
         results = []
         status = "Completed"
         ctx = Context(self.directory,dispatch)
-        for step in steps:
+        for action in actions:
+            step = action.describe()
             if cancel.is_set() or monotonic() >= deadline:
                 results.append("Stopped before " + step)
                 status = "Stopped"
                 break
             try:
-                tool = REGISTRY[TOOLS[step]]
-                value = run_tool(tool.name, {"query":""} if tool.takes_query else {},
+                if action.when == "If open tasks":
+                    from .tasks import Tasks
+                    if not any(not row[-1] for row in Tasks(self.directory).rows()):
+                        results.append(f"Skipped {step}: condition unmet.")
+                        continue
+                tool = REGISTRY[TOOLS[action.label]]
+                value = run_tool(tool.name, {"query":action.query} if tool.takes_query else {},
                                  ctx, {tool.capability}, Event())
                 results.append(f"{step}\n{value}")
             except Exception as error:

@@ -66,3 +66,16 @@ def test_recurring_reminder_survives_restart_and_coalesces_missed_days(tmp_path)
     reopened = Tasks(tmp_path)
     assert not reopened.due(now)
     assert reopened.rows()[0][5] == "2026-11-29 09:00"
+
+
+def test_parameterized_workflow_conditions_and_registry_validation(tmp_path):
+    from threading import Event
+    from zivra.productivity.routines import Routines
+    store = Routines(tmp_path)
+    step = {"label":"Search knowledge", "query":"trees", "when":"If open tasks"}
+    store.save("Study", [step])
+    assert "condition unmet" in store.run([step], None, Event())
+    Tasks(tmp_path).add("Read")
+    assert "No matching passages" in store.run([step], None, Event())
+    with pytest.raises(ValueError):
+        store.save("unsafe", [dict(step, path="../private")])

@@ -1,10 +1,10 @@
 from datetime import datetime
 from threading import Event
 
-from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLineEdit, QListWidget, QPushButton,
+from PySide6.QtCore import QTimer, Qt
+from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
                                QTabWidget, QVBoxLayout, QWidget)
-from zivra.productivity.routines import Routines, STEPS, INTERVALS, validate
+from zivra.productivity.routines import Routines, STEPS, INTERVALS, Action, validate
 
 
 class RoutinePanel(QWidget):
@@ -25,6 +25,10 @@ class RoutinePanel(QWidget):
         row = self.row(form)
         self.saved = QComboBox()
         row.addWidget(self.saved, 1)
+        self.template = QComboBox()
+        self.template.addItems(["Morning briefing", "System health report", "Research workflow"])
+        row.addWidget(self.template)
+        self.button(row, "Use template", self.use_template)
         self.button(row, "Load", self.load)
         self.button(row, "Duplicate", self.duplicate)
         self.button(row, "Remove saved", self.remove)
@@ -38,7 +42,15 @@ class RoutinePanel(QWidget):
         self.step = QComboBox()
         self.step.addItems(STEPS)
         row.addWidget(self.step)
+        self.term = QLineEdit(placeholderText="Search term / task filter")
+        self.term.setMaxLength(180)
+        row.addWidget(self.term)
+        self.when = QComboBox()
+        self.when.addItems(["Always","If open tasks"])
+        row.addWidget(self.when)
+        row = self.row(form)
         self.button(row, "Add", self.append)
+        self.button(row, "Update step", self.update_step)
         self.button(row, "Up", lambda: self.move(-1))
         self.button(row, "Down", lambda: self.move(1))
         self.button(row, "Remove step", lambda: self.steps.takeItem(self.steps.currentRow()))
@@ -95,7 +107,7 @@ class RoutinePanel(QWidget):
         self.window.workflow_log.setPlainText(text)
 
     def draft(self):
-        steps = [self.steps.item(i).text() for i in range(self.steps.count())]
+        steps = [self.steps.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.steps.count())]
         validate(steps)
         return steps
 
@@ -132,7 +144,8 @@ class RoutinePanel(QWidget):
         if self.saved.currentData():
             self.name.setText(self.saved.currentText())
             self.steps.clear()
-            self.steps.addItems(self.saved.currentData())
+            for value in self.saved.currentData():
+                self.insert_action(value)
 
     def duplicate(self):
         self.load()
@@ -147,14 +160,46 @@ class RoutinePanel(QWidget):
             self.steps.insertItem(target, item)
             self.steps.setCurrentRow(target)
 
+    def use_template(self):
+        name = self.template.currentText()
+        samples = {"Morning briefing":["Local date","Open tasks"],
+                   "System health report":["System report"],
+                   "Research workflow":[{"label":"Search knowledge","query":"revision"}]}
+        self.name.setText(name)
+        self.steps.clear()
+        for value in samples[name]:
+            self.insert_action(value)
+
+    def insert_action(self, value, item=None):
+        action = Action.parse(value)
+        if item is None:
+            item = QListWidgetItem()
+            self.steps.addItem(item)
+        item.setText(action.describe())
+        item.setData(Qt.ItemDataRole.UserRole, value)
+
+    def configured(self):
+        return {"label":self.step.currentText(), "query":self.term.text(), "when":self.when.currentText()}
+
+    def update_step(self):
+        if self.steps.currentItem():
+            try:
+                self.insert_action(self.configured(), self.steps.currentItem())
+            except ValueError as error:
+                self.log(str(error))
+
     def append(self):
         if self.steps.count() < 6:
-            self.steps.addItem(self.step.currentText())
+            try:
+                self.insert_action(self.configured())
+            except ValueError as error:
+                self.log(str(error))
+                return
             self.steps.setCurrentRow(self.steps.count()-1)
 
     def preview(self):
         try:
-            self.log(" → ".join(self.draft()))
+            self.log(" → ".join(a.describe() for a in validate(self.draft())))
         except ValueError as error:
             self.log(str(error))
 
@@ -195,7 +240,11 @@ class RoutinePanel(QWidget):
 
     def schedule(self):
         name, freq, due = self.workflow.currentText(), self.frequency.currentText(), self.due.text()
-        if name and self.window.confirm(f"Schedule this read-only workflow ({freq}) while ZIVRA is running?"):
+        from html import escape
+        raw = self.saved.itemData(self.saved.findText(name)) if name else None
+        preview = " → ".join(a.describe() for a in validate(raw)) if raw else ""
+        if name and self.window.confirm(f"Schedule {escape(name)} ({freq}) from {escape(due)} while running? "
+                                        + escape(preview)):
             self.job(lambda: self.store.schedule(name, freq, due), lambda _: self.refresh())
 
     def toggle(self):

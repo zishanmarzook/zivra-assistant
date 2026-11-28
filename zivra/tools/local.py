@@ -1,5 +1,6 @@
 """Finite worker-side tools. Paths originate only from the UI's selection context."""
 from dataclasses import dataclass
+from datetime import datetime
 from itertools import islice
 from pathlib import Path
 from threading import Event
@@ -91,6 +92,7 @@ def system(ctx, query, check):
 
 
 REGISTRY = {tool.name: tool for tool in (
+    LocalTool("clock.local", "clock.read", False, 1, lambda ctx, query, check: datetime.now().astimezone().isoformat(timespec="minutes")),
     LocalTool("tasks.open", "tasks.read", True, 5, open_tasks),
     LocalTool("knowledge.inventory", "knowledge.read", False, 5, inventory),
     LocalTool("project.inspect", "project.read", True, 12, inspect_project),
