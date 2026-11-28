@@ -90,3 +90,13 @@ def test_reviewer_flags_invalid_evidence_ids(tmp_path):
     assert "[E1]" in task.model_input(step)[-1]["content"]
     task.complete(step, "Claim [E9]")
     assert "Unknown evidence references: E9" == task.citation_review
+
+
+def test_temp_mode_blocks_indirect_workflow_memory_access(tmp_path):
+    from zivra.productivity.routines import Routines
+    store = Routines(tmp_path)
+    store.save("notes", [{"label":"Search saved memory","query":"geometry"}])
+    task = Objective(Request("run workflow: notes"))
+    with pytest.raises(PermissionError, match="temporary"):
+        task.preview_workflow(task.next_step, store)
+    assert task.status == "failed"

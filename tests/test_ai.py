@@ -275,3 +275,32 @@ def test_model_lab_runs_comparison_sequentially(setup):
     assert len(requests) == 2 and len(lab.records) == 2
     assert all(r["first_text_s"] is not None and r["json_object"] is False for r in lab.records)
     assert all("tokens_per_second" not in r for r in lab.records)
+
+
+def test_objective_gathers_synthesizes_and_renders_via_desktop(setup, tmp_path, monkeypatch):
+    from zivra.config import Settings
+    from zivra.ai.orchestration import Source
+    from zivra.ui.main_window import MainWindow
+    app, fixture_page, requests = setup
+    port = int(fixture_page.provider.base.split(":")[2].split("/")[0])
+    monkeypatch.setattr("zivra.ui.centre.Ollama", lambda parent: Ollama(parent, port=port))
+    window = MainWindow(Settings(tmp_path))
+    try:
+        centre = window.centre
+        window.ai.models.addItem("test")
+        centre.goal.setText("Explain system metrics")
+        centre.sources[Source.SYSTEM].click()
+        centre.model.click()
+        centre.preview.click()
+        centre.run.click()
+        pump(app, lambda: not centre.busy)
+        assert centre.task.status == "completed"
+        assert "RAM:" in requests[-1]["messages"][-1]["content"]
+        assert "tools" not in requests[-1]
+        assert "open spotify" in centre.report.toPlainText()
+        assert "No evidence IDs cited" in centre.report.toPlainText()
+    finally:
+        window.timer.stop()
+        pump(app, lambda: not window.jobs)
+        window.quitting = True
+        window.close()

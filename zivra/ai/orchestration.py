@@ -184,7 +184,11 @@ class Objective:
             self.workflow = next((steps for name, steps in store.all() if name == step.argument), None)
             if self.workflow is None:
                 raise ValueError("Saved workflow not found.")
-            preview = " → ".join(a.describe() for a in validate_routine(self.workflow))
+            actions = validate_routine(self.workflow)
+            if any(a.label == "Search saved memory" for a in actions) and (
+                    self.request.temporary or Source.MEMORY not in self.request.sources):
+                raise PermissionError("This workflow reads memory. Turn off temporary mode and grant the Memory source.")
+            preview = " → ".join(a.describe() for a in actions)
             self.check()
             self.complete(step, preview)
         except Exception as error:
