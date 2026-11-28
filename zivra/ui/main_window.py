@@ -89,6 +89,7 @@ class MainWindow(QMainWindow):
         self.layouts["Knowledge"].addWidget(self.knowledge)
         self.memory = MemoryPage(self)
         self.layouts["Memory"].addWidget(self.memory)
+        self.memory.revoked.connect(self.centre.revoke_memory)
         self.agents = AgentPage(self)
         self.layouts["Agents"].addWidget(self.agents)
         self.tasks = TaskPage(self)

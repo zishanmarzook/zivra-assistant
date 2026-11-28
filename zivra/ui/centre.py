@@ -228,6 +228,13 @@ class CommandCentre(QWidget):
         except (TimeoutError, InterruptedError, ValueError, RuntimeError) as exc:
             self.returned(None, str(exc))
 
+    def revoke_memory(self):
+        if self.task and Source.MEMORY in self.task.request.sources:
+            self.cancel()
+            self.sources[Source.MEMORY].setChecked(False)
+            if not self.busy:
+                self.invalidate()
+
     def cancel(self):
         if self.busy:
             self.task.cancelled.set()

@@ -137,7 +137,7 @@ class RoutinePanel(QWidget):
             self.schedules.clear()
             for identifier,name,frequency,due,enabled in schedules:
                 self.schedules.addItem(f"{name} · {frequency} · {due} · {'Enabled' if enabled else 'Disabled'}",
-                                       (identifier,enabled))
+                                       (identifier,enabled,name))
         self.job(lambda: (self.store.all(), self.store.schedules()), loaded)
 
     def load(self):
@@ -250,6 +250,12 @@ class RoutinePanel(QWidget):
     def toggle(self):
         data = self.schedules.currentData()
         if data:
+            if not data[1]:
+                from html import escape
+                raw = self.saved.itemData(self.saved.findText(data[2]))
+                if not raw or not self.window.confirm("Enable schedule for these read-only steps? " +
+                        escape(" → ".join(a.describe() for a in validate(raw)))):
+                    return
             self.job(lambda: self.store.set_enabled(data[0], not data[1]), lambda _: self.refresh())
 
     def unschedule(self):

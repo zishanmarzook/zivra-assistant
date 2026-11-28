@@ -38,7 +38,7 @@ class TaskPage(QWidget):
         row = QHBoxLayout()
         layout.addLayout(row)
         for label, callback in (("Add task", self.add), ("Add subtask", lambda: self.add(True)),
-                                ("Toggle completion", self.complete), ("Delete", self.remove)):
+                                ("Toggle reminder", self.toggle_reminder), ("Toggle completion", self.complete), ("Delete", self.remove)):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, fn=callback: fn())
             row.addWidget(button)
@@ -95,6 +95,11 @@ class TaskPage(QWidget):
             self.title.clear()
             self.refresh()
         self.work(lambda: self.store.add(*args), added)
+
+    def toggle_reminder(self):
+        row = self.selected()
+        if row:
+            self.work(lambda: self.store.toggle_reminder(row[0]), self.status.setText)
 
     def complete(self):
         row = self.selected()

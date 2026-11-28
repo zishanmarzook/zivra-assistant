@@ -54,6 +54,14 @@ class Tasks:
                        WHERE instr(lower(title || ' ' || category),lower(?))>0
                        ORDER BY coalesce(parent,id),id""", (query,)).fetchall()
 
+    def toggle_reminder(self, identifier):
+        with self.database() as db:
+            row = db.execute("SELECT due,remind FROM task WHERE id=?", (identifier,)).fetchone()
+            if not row or not row[0]:
+                raise ValueError("Choose a task with a due date.")
+            db.execute("UPDATE task SET remind=? WHERE id=?", (not row[1],identifier))
+            return "Reminder disabled." if row[1] else "Reminder enabled for pending occurrences."
+
     def complete(self, identifier, done):
         with self.database() as db:
             db.execute("UPDATE task SET done=? WHERE id=?", (bool(done), identifier))

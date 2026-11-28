@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
                                QLineEdit, QListWidget, QMessageBox, QPlainTextEdit, QPushButton,
                                QVBoxLayout, QWidget)
@@ -12,6 +12,8 @@ from zivra.memory.personal import CATEGORIES, PersonalMemory, Record, extract
 
 
 class MemoryPage(QWidget):
+    revoked = Signal()
+
     def __init__(self, window):
         super().__init__(window)
         self.window = window
@@ -70,6 +72,7 @@ class MemoryPage(QWidget):
             self.refresh()
         else:
             self.show_rows([])
+            self.revoked.emit()
 
     def toggle(self, enabled):
         self.job(lambda: self.store.enable(enabled), lambda _: self.initial(enabled))
