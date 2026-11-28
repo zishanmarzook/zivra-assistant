@@ -1,5 +1,6 @@
 # Build on Windows for a Windows executable. Linux builds only validate this recipe.
 from pathlib import Path
+import sys
 root = Path(SPECPATH).parent
 resources = root / 'zivra' / 'resources'
 a = Analysis(
@@ -18,5 +19,6 @@ a = Analysis(
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='ZIVRA',
           debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
+          version=str(root / "packaging/version-info.txt") if sys.platform == "win32" else None,
           console=False, icon=str(resources / 'zivra.ico'))
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='ZIVRA')

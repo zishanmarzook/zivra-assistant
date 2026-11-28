@@ -34,6 +34,13 @@ jobs:
           $env:ZIVRA_DATA_DIR = Join-Path $env:RUNNER_TEMP 'zivra-package-smoke'
           $result = Start-Process -FilePath "$pwd/dist/ZIVRA/ZIVRA.exe" -ArgumentList '--smoke-test' -Wait -PassThru
           exit $result.ExitCode
+      - name: Verify executable metadata and checksum the distribution
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Get-Item dist/ZIVRA/ZIVRA.exe).VersionInfo.ProductVersion
+          if ($version -ne (python -m zivra --version)) { throw "Executable version mismatch: $version" }
+          python scripts/package_manifest.py
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
