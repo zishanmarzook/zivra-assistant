@@ -1,5 +1,5 @@
 """Sequential objectives. A trusted plan is frozen before any evidence or action is requested."""
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 import re
 from threading import Event, Lock
@@ -108,6 +108,7 @@ class Objective:
         self.deadline = self.started + seconds
         self.cursor = 0
         self.status = "ready"
+        self.retries = 0
         self.error = ""
         self.evidence: list[Evidence] = []
         self.events: list[Operation] = []
@@ -160,6 +161,16 @@ class Objective:
         except Exception as error:
             self.fail(error)
             raise
+
+    def retry_read(self):
+        with self._lock:
+            self.check()
+            if self.status != "failed" or self.retries or not self.next_step or self.next_step.kind != "read":
+                raise RuntimeError("No read retry is available.")
+            self.retries += 1
+            self.status = "ready"
+            self.error = ""
+            self.events.append(Operation(monotonic()-self.started, self.next_step.name, "retry requested"))
 
     def action(self, step, dispatch, approved):
         self.claim(step, "approval")

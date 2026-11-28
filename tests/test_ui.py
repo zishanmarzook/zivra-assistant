@@ -130,3 +130,23 @@ def test_memory_review_checkpoint_and_resume(app, tmp_path):
         assert window.navigation.currentItem().text() == "AI Chat"
     finally:
         finish(window, app)
+
+
+def test_command_centre_reviewed_sources_and_rejection(app, tmp_path, monkeypatch):
+    window = MainWindow(Settings(tmp_path))
+    try:
+        centre = window.centre
+        from zivra.ai.orchestration import Source
+        from zivra.productivity.tasks import Tasks
+        centre.goal.setText("create task: review")
+        centre.sources[Source.SYSTEM].click()
+        centre.preview.click()
+        assert centre.run.isEnabled()
+        monkeypatch.setattr(window, "confirm", lambda _: False)
+        centre.run.click()
+        pump(app, lambda: not centre.busy)
+        assert centre.task.status == "failed"
+        assert "RAM:" in centre.report.toPlainText()
+        assert not Tasks(tmp_path).rows()
+    finally:
+        finish(window, app)
