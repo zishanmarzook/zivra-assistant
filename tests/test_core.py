@@ -78,3 +78,18 @@ def test_assistant_error_and_integration_fallbacks(tmp_path):
     assistant.plugins.set_enabled("applications", False)
     assert "disabled or unavailable" in assistant.respond("open spotify")
     assert "Completed status" in assistant.system_workflow()
+
+
+def test_bundled_runtime_example_lifecycle_and_compatibility(tmp_path):
+    settings = Settings(tmp_path)
+    manager = PluginManager(settings)
+    manager.set_enabled("runtime", True)
+    assert "Python" in manager.execute(Intent("runtime.info"))
+    manager.set_enabled("runtime", False)
+    plugin = manager.factories["runtime"]()
+    plugin.manifest = replace(plugin.manifest, api_version=2)
+    manager.factories["runtime"] = lambda: plugin
+    with pytest.raises(RuntimeError, match="API version"):
+        manager.set_enabled("runtime", True)
+    assert "runtime" not in manager.plugins
+    manager.shutdown()

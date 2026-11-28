@@ -1,5 +1,5 @@
 """Capabilities describe trusted builtins, not a sandbox for Python plugins."""
-SAFE_CAPABILITIES = frozenset({"system.read", "applications.launch", "media.control"})
+SAFE_CAPABILITIES = frozenset({"runtime.read", "system.read", "applications.launch", "media.control"})
 
 
 class Permissions:

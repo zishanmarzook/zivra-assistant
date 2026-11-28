@@ -36,6 +36,8 @@ def classify(command: str, aliases=()) -> Intent:
         return Intent("help")
     if re.search(r"\b(delete|wipe|format|shutdown|password|execute|terminal|powershell)\b", s) or any(c in s for c in ";\n&|`<>"):
         return Intent("blocked")
+    if s == "runtime info":
+        return Intent("runtime.info")
     if s in ("read my messages", "read instagram messages", "read my dms", "read my instagram", "read my texts"):
         return Intent("messages_info")
     if s in ("organize downloads", "organize my downloads", "organize files", "organize my files"):

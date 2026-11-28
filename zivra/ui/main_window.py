@@ -14,6 +14,7 @@ from zivra.core.assistant import Assistant
 from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
 from zivra.ui.screen import ScreenPage
+from zivra.ui.privacy import PrivacyPage
 from zivra.ui.search import SearchPage
 from zivra.ui.compact import CompactWindow
 from zivra.ui.centre import CommandCentre
@@ -29,7 +30,7 @@ from zivra.ui.theme import STYLE
 from zivra.ui.workers import Job
 
 PAGES = ("Dashboard", "Commands", "Command Centre", "Search", "Screen", "AI Chat", "Knowledge", "Memory", "Agents", "Tasks", "Voice Assistant", "Applications", "Automation",
-         "Integrations", "System Monitor", "File Manager", "Plugins", "Laboratory", "Settings")
+         "Integrations", "System Monitor", "File Manager", "Plugins", "Laboratory", "Security and privacy", "Settings")
 
 
 class MainWindow(QMainWindow):
@@ -96,6 +97,8 @@ class MainWindow(QMainWindow):
         self.build_automation()
         self.search_page = SearchPage(self)
         self.layouts["Search"].addWidget(self.search_page)
+        self.privacy = PrivacyPage(self)
+        self.layouts["Security and privacy"].addWidget(self.privacy)
         self.build_integrations()
         self.build_monitor()
         self.build_files()
@@ -130,6 +133,13 @@ class MainWindow(QMainWindow):
 
     def build_dashboard(self):
         column = self.layouts["Dashboard"]
+        self.guide = QWidget()
+        intro = QVBoxLayout(self.guide)
+        self.text(intro, "Getting started · Commands and workflows work offline. For chat, start Ollama with an installed local model, then refresh AI Chat. On a low-memory laptop, start with a small model and one request at a time.")
+        self.text(intro, "Memory stores only reviewed records. Knowledge indexes files you import. Command Centre previews permitted sources and asks before executing a proposed action.")
+        self.button(intro, "Dismiss guide", self.dismiss_guide)
+        column.addWidget(self.guide)
+        self.guide.setVisible(not self.settings.get("onboarding_dismissed"))
         self.clock = self.text(column, "")
         self.text(column, "PERSONAL SYSTEM / LOCAL FIRST\nYour command console, rebuilt from ZIVRA V2.")
         grid = QGridLayout()
@@ -151,6 +161,10 @@ class MainWindow(QMainWindow):
         self.recent.setMaximumWidth(16777215)
         self.recent.setMinimumWidth(0)
         column.addWidget(self.recent, 1)
+
+    def dismiss_guide(self):
+        self.settings.set("onboarding_dismissed", True)
+        self.guide.hide()
 
     def build_chat(self):
         column = self.layouts["Commands"]
@@ -525,6 +539,7 @@ class MainWindow(QMainWindow):
         if not self.confirm("Delete ZIVRA preferences and history? Windows startup registration will be unchanged."):
             return
         self.settings.reset()
+        self.guide.show()
         self.clear_chat()
         self.history_check.setChecked(False)
         self.tray_check.setChecked(True)

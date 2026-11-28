@@ -12,6 +12,7 @@ class Manifest:
     permissions: tuple[str, ...]
     dependencies: tuple[str, ...] = ()
     configuration_schema: dict = field(default_factory=dict)
+    api_version: int = 1
 
 
 class Plugin:
