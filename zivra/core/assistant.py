@@ -4,7 +4,7 @@ from zivra.plugins.manager import PluginManager
 
 HELP = ("Local commands: open Spotify / Instagram / Phone Link / GhostLink / Chrome / browser / Files / Downloads / Settings / ChatGPT / Notepad / Calculator / Task Manager / Roblox Studio; "
         "system status; pause music; next song; previous song; volume up/down; mute. "
-        "Configure executable aliases in Applications. No conversational model or account API is connected.")
+        "Configure executable aliases in Applications. Use AI Chat for local model conversations.")
 
 
 class Assistant:

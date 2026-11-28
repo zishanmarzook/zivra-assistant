@@ -12,7 +12,7 @@ QPushButton:pressed { background: #484C53; }
 QPushButton:disabled { color: #737780; }
 QPushButton#primary { background: #F5F5F5; color: #08090B; font-weight: 600; }
 QPushButton#primary:hover { background: #C8CAD0; }
-QLineEdit, QTextBrowser, QTableWidget, QListWidget { background: #191C21; border: 1px solid #30343B; border-radius: 6px; padding: 8px; selection-background-color: #484C53; }
+QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QLineEdit, QTextBrowser, QTableWidget, QListWidget { background: #191C21; border: 1px solid #30343B; border-radius: 6px; padding: 8px; selection-background-color: #484C53; }
 QLineEdit:focus { border-color: #A1A1AA; }
 QListWidget { min-width: 180px; max-width: 210px; background: #111317; border: 0; }
 QListWidget::item { padding: 12px 8px; border-radius: 5px; color: #A1A1AA; }

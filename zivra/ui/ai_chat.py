@@ -4,12 +4,13 @@ from datetime import datetime
 from time import monotonic
 
 from PySide6.QtGui import QTextCursor
-from PySide6.QtWidgets import (QApplication, QComboBox, QDoubleSpinBox, QFormLayout,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
     QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
     QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from zivra.ai.conversation import Turn, messages
 from zivra.ai.ollama import Ollama
+from zivra.core.proposals import execute
 
 
 @dataclass
@@ -24,9 +25,12 @@ class Session:
 
 
 class ChatPage(QWidget):
-    def __init__(self, parent=None, provider=None):
+    def __init__(self, parent=None, provider=None, run_job=None, dispatch=None):
         super().__init__(parent)
         self.provider = provider or Ollama(self)
+        self.run_job = run_job
+        self.dispatch = dispatch
+        self.pending = None
         self.sessions = [Session()]
         self.busy = False
         self.question = ""
@@ -84,6 +88,12 @@ class ChatPage(QWidget):
         self.stop = self.button(actions, "Stop", self.provider.cancel)
         self.chats.currentIndexChanged.connect(self.render)
         self.entry.textChanged.connect(self.controls)
+        self.allow = QCheckBox("Allow one tool proposal on next send")
+        self.allow.setVisible(dispatch is not None)
+        layout.addWidget(self.allow)
+        self.review = self.button(layout, "Review proposed action", self.review_tool)
+        self.review.hide()
+        self.provider.proposal.connect(self.proposed)
         self.provider.models.connect(self.set_models)
         self.provider.delta.connect(self.append_delta)
         self.provider.finished.connect(self.finish)
@@ -126,14 +136,46 @@ class ChatPage(QWidget):
         self.chats.blockSignals(False)
         self.render()
 
+    def proposed(self, tool):
+        self.pending = tool
+        self.review.setText(f"Review {tool.name} · {tool.effect}")
+        self.review.show()
+
+    def forget_proposal(self):
+        self.pending = None
+        self.review.hide()
+        self.allow.setChecked(False)
+
+    def review_tool(self):
+        tool = self.pending
+        self.forget_proposal()
+        if not tool:
+            return
+        approved = QMessageBox.question(self, "Approve tool execution?",
+                f"{tool.name}()\n{tool.description}\nEffect: {tool.effect}",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
+        if not approved:
+            self.status.setText("Proposal rejected.")
+            return
+        self.busy = True
+        self.controls()
+        self.stop.setEnabled(False)
+        def completed(value, error):
+            self.busy = False
+            self.controls()
+            self.status.setText(f"Tool {tool.name} · " + (f"Failed: {error}" if error else str(value)))
+        self.run_job(lambda: execute(tool, self.dispatch, approved=approved), completed)
+
     def render(self):
+        self.forget_proposal()
         self.log.setPlainText(self.session.transcript)
         self.entry.clear()
         self.controls()
 
     def controls(self):
         idle = not self.busy
-        for widget in (self.chats, self.rename, self.delete, self.models, self.refresh, self.entry, self.settings):
+        for widget in (self.chats, self.rename, self.delete, self.models, self.refresh, self.entry, self.settings, self.allow):
             widget.setEnabled(idle)
         self.new.setEnabled(idle and len(self.sessions) < 12)
         ready = idle and bool(self.models.currentText())
@@ -148,6 +190,7 @@ class ChatPage(QWidget):
     def discover(self):
         self.busy = True
         self.question = ""
+        self.forget_proposal()
         self.models.clear()
         self.status.setText("Checking local Ollama…")
         self.controls()
@@ -174,6 +217,8 @@ class ChatPage(QWidget):
             self.status.setText(str(exc))
             return
         self.session.evidence = evidence
+        allow_tools = self.allow.isChecked() and self.dispatch is not None and not evidence
+        self.forget_proposal()
         self.question = question
         self.answer = ""
         self.regenerate = regenerate
@@ -189,7 +234,7 @@ class ChatPage(QWidget):
         self.controls()
         try:
             self.provider.generate(self.models.currentText(), context, self.temperature.value(),
-                                   self.limit.value(), self.timeout.value())
+                                   self.limit.value(), self.timeout.value(), allow_tools=allow_tools)
         except ValueError as exc:
             self.finish(str(exc))
 
@@ -202,6 +247,8 @@ class ChatPage(QWidget):
 
     def finish(self, error):
         if self.question:
+            if self.pending and not error and not self.answer.strip():
+                self.answer = f"[Proposed {self.pending.name} for review]"
             if error or not self.answer.strip():
                 error = error or "Model returned an empty answer."
                 self.log.setPlainText(self.session.transcript)

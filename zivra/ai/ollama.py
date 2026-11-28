@@ -4,6 +4,7 @@ import json
 from PySide6.QtCore import QTimer, QUrl
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkProxy, QNetworkReply, QNetworkRequest
 
+from zivra.core.proposals import TOOLS, validate
 from .provider import ChatProvider
 
 
@@ -22,14 +23,18 @@ class Ollama(ChatProvider):
         self.available = []
         self._start("tags", None, 5)
 
-    def generate(self, model, messages, temperature, limit, timeout):
+    def generate(self, model, messages, temperature, limit, timeout, *, allow_tools=False):
         if model not in self.available:
             raise ValueError("Refresh and select an installed local model.")
         if not (0 <= temperature <= 2 and 1 <= limit <= 1024 and 1 <= timeout <= 300):
             raise ValueError("Invalid generation settings.")
-        self._start("chat", {"model": model, "messages": messages, "stream": True,
+        self.allow_tools = allow_tools
+        payload = {"model": model, "messages": messages, "stream": True,
                              "options": {"temperature": temperature, "num_predict": limit,
-                                         "num_ctx": 4096}}, timeout)
+                                         "num_ctx": 4096}}
+        if allow_tools:
+            payload["tools"] = [tool.schema() for tool in TOOLS.values()]
+        self._start("chat", payload, timeout)
 
     def _start(self, route, payload, timeout):
         if self.reply is not None:
@@ -43,6 +48,7 @@ class Ollama(ChatProvider):
         self.received = 0
         self.done = False
         self.error = ""
+        self.tool = None
         self.reply = (self.network.post(request, json.dumps(payload).encode()) if self.streaming
                       else self.network.get(request))
         self.reply.setReadBufferSize(128 * 1024)
@@ -85,6 +91,10 @@ class Ollama(ChatProvider):
         msg = row["message"]
         if not isinstance(msg, dict) or not isinstance(msg.get("content"), str):
             raise ValueError
+        if msg.get("tool_calls"):
+            if not self.allow_tools or self.tool is not None:
+                raise ValueError
+            self.tool = validate(msg["tool_calls"])
         self.done = row["done"]
         self.delta.emit(msg["content"])
 
@@ -115,4 +125,6 @@ class Ollama(ChatProvider):
                 error = "Incomplete or invalid Ollama response. Refresh models and retry."
         self.reply = None
         reply.deleteLater()
+        if not error and self.tool:
+            self.proposal.emit(self.tool)
         self.finished.emit(error)
