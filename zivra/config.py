@@ -44,12 +44,16 @@ class Settings:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.path = self.directory / "settings.sqlite3"
         with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version > 1:
                 raise RuntimeError("Settings were created by a newer ZIVRA; use that version")
             if version == 0:
                 db.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
                 db.execute("CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, command TEXT NOT NULL, response TEXT NOT NULL)")
+                # Check pre-existing tables before declaring the migration complete.
+                db.execute("SELECT key,value FROM settings LIMIT 0")
+                db.execute("SELECT id,command,response FROM history LIMIT 0")
                 db.execute("PRAGMA user_version=1")
 
     @contextmanager

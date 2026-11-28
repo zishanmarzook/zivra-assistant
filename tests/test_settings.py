@@ -57,3 +57,17 @@ def test_history_is_bounded(tmp_path):
         settings.record(str(i), "answer")
     assert len(settings.history()) == 200
     assert settings.history()[0][0] == "5"
+
+
+def test_incompatible_existing_tables_roll_back_schema_and_rows(tmp_path):
+    from contextlib import closing
+    path = tmp_path / "settings.sqlite3"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE history(note TEXT)")
+        db.execute("INSERT INTO history VALUES('synthetic old record')")
+    with pytest.raises(sqlite3.DatabaseError):
+        Settings(tmp_path)
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (0,)
+        assert db.execute("SELECT * FROM history").fetchone() == ("synthetic old record",)
+        assert not db.execute("SELECT name FROM sqlite_master WHERE name='settings'").fetchall()

@@ -2,6 +2,7 @@
 import argparse
 import json
 import sys
+from sqlite3 import DatabaseError
 from zivra import __version__
 
 
@@ -11,30 +12,38 @@ def main(argv=None):
     parser.add_argument("--diagnose", action="store_true", help="Print a read-only local system report without launching the UI")
     parser.add_argument("--smoke-test", action="store_true", help="Exercise the Qt UI, command worker and monitoring, then exit")
     args = parser.parse_args(argv)
-    from zivra.config import Settings
-    settings = Settings()
+    from zivra.config import Settings, data_directory
     if args.diagnose:
         from zivra.core.assistant import Assistant
-        assistant = Assistant(settings)
+        try:
+            assistant = Assistant(Settings())
+        except (DatabaseError, OSError, ValueError, RuntimeError) as error:
+            print(f"Profile unavailable: {error}. Retain a copy before attempting recovery.", file=sys.stderr)
+            return 1
         try:
             result = assistant.respond("system status")
             print(result)
             return 1 if result.startswith("Could not complete") else 0
         finally:
             assistant.shutdown()
-    from PySide6.QtCore import QTimer
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtCore import QTimer, Qt
+    from PySide6.QtWidgets import QApplication, QMessageBox
     from zivra.ui.instance import Instance
     from zivra.ui.main_window import MainWindow
-    app = QApplication([sys.argv[0]])
+    app = QApplication.instance() or QApplication([sys.argv[0]])
     app.setApplicationName("ZIVRA")
     app.setOrganizationName("ZIVRA")
-    instance = Instance(settings.directory)
+    directory = data_directory()
+    instance = None
     window = None
-    if not instance.acquire(lambda: window.restore() if window else None):
-        return 2 if args.smoke_test else 0
+    acquired = False
     try:
-        from sqlite3 import DatabaseError
+        directory.mkdir(parents=True, exist_ok=True)
+        instance = Instance(directory)
+        acquired = instance.acquire(lambda: window.restore() if window else None)
+        if not acquired:
+            return 2 if args.smoke_test else 0
+        settings = Settings(directory)
         from zivra.productivity.routines import Routines
         from zivra.agents.checkpoints import Checkpoints
         notices = []
@@ -70,8 +79,21 @@ def main(argv=None):
             QTimer.singleShot(300, verify)
         code = app.exec()
         return (0 if state["passed"] else 1) if args.smoke_test else code
+    except (DatabaseError, OSError, ValueError, RuntimeError) as error:
+        notice = (f"Could not open ZIVRA.\n{error}\n\nProfile: {directory}\n"
+                  "Quit other instances and check available disk space and access. Keep a copy of this "
+                  "directory before using a compatible version or restoring a backup into a new profile.")
+        if args.smoke_test:
+            print(notice, file=sys.stderr)
+        else:
+            dialog = QMessageBox(QMessageBox.Icon.Critical, "ZIVRA startup", "", QMessageBox.StandardButton.Ok)
+            dialog.setTextFormat(Qt.TextFormat.PlainText)
+            dialog.setText(notice)
+            dialog.exec()
+        return 1
     finally:
-        instance.close()
+        if acquired:
+            instance.close()
 
 
 if __name__ == "__main__":

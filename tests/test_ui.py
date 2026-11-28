@@ -185,3 +185,14 @@ def test_compact_is_explicit_and_preserves_full_chat_draft(app, tmp_path):
         assert not compact.timer.isActive()
     finally:
         finish(window, app)
+
+
+def test_smoke_startup_reports_corrupt_profile_and_releases_lock(tmp_path, monkeypatch, app, capsys):
+    from zivra.__main__ import main
+    path = tmp_path/"settings.sqlite3"
+    original = b"unreadable synthetic store" * 32
+    path.write_bytes(original)
+    monkeypatch.setenv("ZIVRA_DATA_DIR", str(tmp_path))
+    assert main(["--smoke-test"]) == 1
+    assert "restoring a backup" in capsys.readouterr().err
+    assert path.read_bytes() == original and not (tmp_path/"instance.lock").exists()
