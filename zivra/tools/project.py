@@ -76,7 +76,8 @@ def inspect(ctx, query, check):
     root = path.resolve(strict=True)
     if (root / ".git").is_file() or (root / ".git").is_symlink():
         raise ValueError("Linked Git metadata is outside this inspector's scope. Select source files in Agents.")
-    if not (root / ".git").is_dir() and any((parent / ".git").exists() for parent in root.parents):
+    if not (root / ".git").is_dir() and any((parent / ".git" / "HEAD").is_file() or
+                                             (parent / ".git").is_file() for parent in root.parents):
         raise ValueError("Select the repository root so its ignore rules apply.")
     excludes = root / ".git" / "info" / "exclude"
     if excludes.is_file() and not excludes.resolve().is_relative_to(root):
