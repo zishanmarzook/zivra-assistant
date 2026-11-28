@@ -14,6 +14,7 @@ from zivra.core.assistant import Assistant
 from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
 from zivra.ui.screen import ScreenPage
+from zivra.ui.model_lab import ModelLab
 from zivra.ui.privacy import PrivacyPage
 from zivra.ui.search import SearchPage
 from zivra.ui.compact import CompactWindow
@@ -30,7 +31,7 @@ from zivra.ui.theme import STYLE
 from zivra.ui.workers import Job
 
 PAGES = ("Dashboard", "Commands", "Command Centre", "Search", "Screen", "AI Chat", "Knowledge", "Memory", "Agents", "Tasks", "Voice Assistant", "Applications", "Automation",
-         "Integrations", "System Monitor", "File Manager", "Plugins", "Laboratory", "Security and privacy", "Settings")
+         "Integrations", "System Monitor", "File Manager", "Plugins", "Model Lab", "Laboratory", "Security and privacy", "Settings")
 
 
 class MainWindow(QMainWindow):
@@ -97,6 +98,8 @@ class MainWindow(QMainWindow):
         self.build_automation()
         self.search_page = SearchPage(self)
         self.layouts["Search"].addWidget(self.search_page)
+        self.model_lab = ModelLab(self)
+        self.layouts["Model Lab"].addWidget(self.model_lab)
         self.privacy = PrivacyPage(self)
         self.layouts["Security and privacy"].addWidget(self.privacy)
         self.build_integrations()
@@ -557,6 +560,7 @@ class MainWindow(QMainWindow):
         self.ai.provider.cancel()
         self.agents.cancel()
         self.centre.cancel()
+        self.model_lab.cancel()
         self.screen_page.clear()
         self.speech.silence()
         self.routines.cancelled.set()
@@ -583,6 +587,9 @@ class MainWindow(QMainWindow):
             self.ai.provider.cancel()
             self.agents.cancel()
             self.centre.cancel()
+            self.model_lab.cancel()
+            self.screen_page.clear()
+            self.speech.silence()
             self.timer.stop()
             self.assistant.shutdown()
             event.accept()

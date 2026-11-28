@@ -258,3 +258,20 @@ def test_vision_grant_and_single_generation_slot(setup):
     provider.discover()
     pump(app, lambda: provider.reply is None)
     assert provider.vision_model is None
+
+
+def test_model_lab_runs_comparison_sequentially(setup):
+    from zivra.ui.model_lab import ModelLab
+    app, page, requests = setup
+    port = int(page.provider.base.split(":")[2].split("/")[0])
+    lab = ModelLab(provider=Ollama(port=port))
+    lab.discover()
+    pump(app, lambda: not lab.mode)
+    lab.second.setCurrentIndex(1)
+    lab.template.setCurrentText("Return JSON")
+    lab.prompt.setText("synthetic prompt")
+    lab.compare()
+    pump(app, lambda: not lab.mode)
+    assert len(requests) == 2 and len(lab.records) == 2
+    assert all(r["first_text_s"] is not None and r["json_object"] is False for r in lab.records)
+    assert all("tokens_per_second" not in r for r in lab.records)
