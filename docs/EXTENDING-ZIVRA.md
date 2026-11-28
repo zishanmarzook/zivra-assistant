@@ -34,3 +34,5 @@ For a versioned bundled plugin, follow Runtime information. Its factory returns 
 ## Verify a change
 
 Run `python -m pytest -q`, `python scripts/evaluate.py` and `python -m zivra --smoke-test` in the project environment. On headless Linux set `QT_QPA_PLATFORM=offscreen`. Add a regression test for a changed boundary. For packaging changes verify the Windows artifact from CI. For model behavior record the actual installed model tags and the result of the live probe. [Phase 3 acceptance checklist](PHASE-3.md#device-acceptance-still-required)
+
+For changes that add durable state, define migration, opt-in retention, an export decision and recovery tests alongside the domain store. For new companion reads, document the schema, write a narrow authenticated handler, render untrusted values with text nodes and test revoked, expired and cross-origin requests. The desktop executor remains outside this service. [Recovery and release guide](PHASE-4.md) · [Companion API](MOBILE-COMPANION.md)

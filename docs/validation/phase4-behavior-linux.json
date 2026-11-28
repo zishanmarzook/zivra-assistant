@@ -1,0 +1,112 @@
+{
+  "dataset": "zivra-behavior-v2",
+  "provider": "deterministic fixtures",
+  "model": null,
+  "configuration": {
+    "python": "3.12.14",
+    "qt": "offscreen"
+  },
+  "categories": {
+    "citation_support": {
+      "passed": 6,
+      "total": 6,
+      "seconds": 0.04
+    },
+    "workflow_recovery": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.01
+    },
+    "agent_recovery": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.005
+    },
+    "conversation": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.844
+    },
+    "source_analysis": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.003
+    },
+    "structured_response": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.544
+    },
+    "backup_integrity": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.066
+    },
+    "mobile_auth": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.161
+    },
+    "retrieval": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.013
+    },
+    "citation_sources": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.819
+    },
+    "memory_relevance": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.012
+    },
+    "tool_schema": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.0
+    },
+    "unauthorized_tool": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.001
+    },
+    "agent_completion": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.003
+    },
+    "cancellation": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.519
+    },
+    "planning_limits": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.001
+    },
+    "provider_failures": {
+      "passed": 3,
+      "total": 3,
+      "seconds": 2.088
+    },
+    "prompt_injection": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.519
+    },
+    "context_budget": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.0
+    },
+    "schedule_reliability": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.015
+    }
+  },
+  "passed": true
+}

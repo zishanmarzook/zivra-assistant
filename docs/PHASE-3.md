@@ -1,6 +1,6 @@
 # Phase 3 engineering handoff
 
-Continue on `codex/zivra-ai-platform`. The baseline was `e809e47` with 76 passing tests. The branch preserves the desktop entry point, deterministic commands, SQLite stores, opted-in memory, local document index, agent pages, voice review and Windows packaging recipe. Review and download the Windows artifact under the checks for the branch head. [Draft PR](https://github.com/zishanmarzook/zivra-assistant/pull/1) · [Windows and Ubuntu CI](https://github.com/zishanmarzook/zivra-assistant/actions/workflows/checks.yml)
+For current recovery behavior and model acceptance, see [Phase 4](PHASE-4.md). This historical milestone used `codex/zivra-ai-platform`. The baseline was `e809e47` with 76 passing tests. The branch preserves the desktop entry point, deterministic commands, SQLite stores, opted-in memory, local document index, agent pages, voice review and Windows packaging recipe. Review and download the Windows artifact under the checks for the branch head. [Draft PR](https://github.com/zishanmarzook/zivra-assistant/pull/1) · [Windows and Ubuntu CI](https://github.com/zishanmarzook/zivra-assistant/actions/workflows/checks.yml)
 
 ## Run a reviewable objective
 

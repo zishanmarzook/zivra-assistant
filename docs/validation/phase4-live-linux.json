@@ -1,0 +1,94 @@
+{
+  "dataset": "zivra-live-v2",
+  "endpoint": "http://127.0.0.1:11434/api/",
+  "chat_model": "qwen2.5:0.5b",
+  "embedding_model": "all-minilm:latest",
+  "temperature": 0,
+  "output_limit": 256,
+  "events": [
+    {
+      "stage": "discovery",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.006901763999849209
+    },
+    {
+      "stage": "chat",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.004915344999972149
+    },
+    {
+      "stage": "follow_up",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.003409809999538993
+    },
+    {
+      "stage": "stream_cancel",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.005565623999245872
+    },
+    {
+      "stage": "memory",
+      "status": "passed",
+      "details": {
+        "top_title": "Robotics club"
+      },
+      "seconds": 0.006926148999809811
+    },
+    {
+      "stage": "embeddings",
+      "status": "failed",
+      "error": "Local embedding service unavailable.",
+      "seconds": 0.010288948999914282
+    },
+    {
+      "stage": "cited_answer",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.00491779299954942
+    },
+    {
+      "stage": "structured",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.004194203000224661
+    },
+    {
+      "stage": "programming",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.004098337999494106
+    },
+    {
+      "stage": "proposal_rejected",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.004121662999750697
+    },
+    {
+      "stage": "proposal_approved",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.0036057150000488036
+    },
+    {
+      "stage": "objective",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.0035761509998337715
+    },
+    {
+      "stage": "recovery",
+      "status": "failed",
+      "error": "Ollama request failed. Check that Ollama is running and refresh models.",
+      "seconds": 0.0037498530000448227
+    }
+  ],
+  "ai_gate": {
+    "verified": false
+  },
+  "passed": false
+}

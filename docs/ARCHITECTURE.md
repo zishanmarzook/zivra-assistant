@@ -64,3 +64,9 @@ flowchart TD
 ```
 
 The coordinator freezes an objective and its grants at preview. It spends steps sequentially and retains partial evidence after a failure. Text from a repository, document or model cannot add a step or grant. Report workflows share the scoped tool registry. Scheduled occurrences persist in the routines store, while multi-step objective events live only in the desktop session. [Planner and lifecycle](../zivra/ai/orchestration.py) · [Scoped tools](../zivra/tools/local.py) · [Workflow storage and execution](../zivra/productivity/routines.py)
+
+## Release candidate boundaries
+
+After the exclusive instance lock is acquired, startup reconciles durable workflow claims and saved objectives. Command Centre persists a bounded, explicitly requested read-only snapshot between steps. Resume uses a new objective with current source selection and budget. The backup reader validates logical records against the domain stores in a staged directory before publishing a separate profile.
+
+The optional companion serves a static shell and versioned local reads from a bounded standard-library HTTP server. Qt owns enablement, pairing display and revocation. Credentials stay in process memory. The API has no reference to the command executor or the inference transport. [Recovery and backup](PHASE-4.md) · [API boundary](MOBILE-COMPANION.md)

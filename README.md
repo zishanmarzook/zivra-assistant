@@ -6,7 +6,7 @@ ZIVRA is a Windows-first, local-first AI desktop assistant. Use **Commands** for
 
 **Try it without a model.** Open Command Centre, choose a small Python project and enter `Review the project architecture`. Preview the plan and run it to see a bounded inventory, symbols and findings. To generate a written report, discover an installed model in AI Chat and enable local synthesis for the objective. Knowledge, saved memory, tasks, workflows and reviewed voice commands remain available through their own pages.
 
-The platform branch is under review. [Installation, live-model checks and screenshots](docs/PHASE-3.md) · [Engineering guide](docs/ENGINEERING-GUIDE.md) · [Add a tool, agent, provider or integration](docs/EXTENDING-ZIVRA.md) · [Local data and privacy](docs/PRIVACY.md)
+The **0.4.0rc1** review candidate adds a model setup guide, interrupted-run recovery, explicit evidence checkpoints, profile backup and a read-only loopback companion. Real-model acceptance and physical Windows checks remain open. [Installation, model setup and screenshots](docs/PHASE-4.md) · [Release gates and rollback](docs/RELEASE-CHECKLIST.md) · [Companion setup](docs/MOBILE-COMPANION.md) · [Engineering guide](docs/ENGINEERING-GUIDE.md) · [Add a tool, agent, provider or integration](docs/EXTENDING-ZIVRA.md) · [Local data and privacy](docs/PRIVACY.md)
 
 ## Start on Windows 11
 

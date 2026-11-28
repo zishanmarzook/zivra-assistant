@@ -1,6 +1,6 @@
 # Validation
 
-For the current 100-test suite, executable verification procedure and open device checks, see the [Phase 3 handoff](PHASE-3.md).
+For current results, review the [Phase 4 handoff](PHASE-4.md) and [release checklist](RELEASE-CHECKLIST.md). The [Phase 3 baseline](PHASE-3.md) had 100 automated tests.
 
 ## Original reconstruction baseline
 

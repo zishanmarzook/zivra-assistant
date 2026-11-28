@@ -1,0 +1,10 @@
+{
+  "fixture": "zivra-storage-v1",
+  "platform": "Linux",
+  "tasks": 1000,
+  "count_via_full_rows_ms": 1.067,
+  "count_via_sql_ms": 0.076,
+  "document_bytes": 93600,
+  "index_seconds": 0.0042,
+  "keyword_lookup_ms": 0.312
+}

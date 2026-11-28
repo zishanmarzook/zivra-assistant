@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased platform branch
+## 0.4.0rc1 · Phase 4 review candidate
+
+- Diagnose local hardware and capability metadata; select independent stages of live Ollama acceptance from the Windows launcher.
+- Recover interrupted workflow claims and explicitly saved objective evidence. Review quotes in context and reauthorize sources before resuming.
+- Export validated logical backups, preview their contents and restore a separate profile. Tighten selected-file checks and scheduling approvals.
+- Optionally pair a browser on the same computer for read-only task, system and workflow views. LAN access is disabled.
+- Add Windows version resources, distribution notices, file checksums, dataset evaluations and release gates. [Release handoff](docs/PHASE-4.md)
+
+## Earlier platform changes
 
 - Preview and run source-scoped objectives, inspect selected Python and JavaScript projects and review evidence IDs in optional local synthesis.
 - Edit ordered report workflows, approve local schedules, inspect run history and search across current local stores.

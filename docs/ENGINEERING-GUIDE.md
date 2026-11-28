@@ -55,3 +55,9 @@ In Command Centre, try `Compare my project and documents`. Selecting Project and
 A saved workflow is an ordered list of validated report actions. At execution each step re-enters the scoped tool registry. A schedule stores local due time and recurrence. The poller claims a due occurrence and advances the schedule in a transaction before starting a worker. Two polls cannot claim the same occurrence. A crash after the claim can leave an incomplete run. [Editor and polling](../zivra/ui/routines.py) · [Storage and claims](../zivra/productivity/routines.py)
 
 To build your own extension or reproduce the acceptance evidence, follow the [extension guide](EXTENDING-ZIVRA.md) and [Phase 3 handoff](PHASE-3.md).
+
+## Release engineering
+
+A scheduled occurrence is claimed before dispatch. Startup reconciles abandoned claims under the profile's single-instance lock. A saved objective can restore historical reads under fresh permissions. Restoring an archive rebuilds validated logical records in a fresh profile. Follow these paths when adding a persistent capability. [Workflow store](../zivra/productivity/routines.py) · [Checkpoints](../zivra/agents/checkpoints.py) · [Backup format](../zivra/backup.py)
+
+The Windows job tests the executable, compares its ProductVersion with the Python version, then hashes the folder. For a new capability, distinguish a deterministic application assertion from a live-model observation and a physical-device test. [Phase 4 procedures](PHASE-4.md) · [Release checklist](RELEASE-CHECKLIST.md)
