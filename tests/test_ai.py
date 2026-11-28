@@ -220,3 +220,13 @@ def test_knowledge_page_to_model_and_back_to_commands(setup, tmp_path, monkeypat
         pump(app, lambda: not window.jobs)
         window.quitting = True
         window.close()
+
+
+def test_live_probe_drives_transport_without_claiming_live_model(setup):
+    from zivra.ai.acceptance import Probe
+    app, page, _ = setup
+    probe = Probe(page.provider, "test")
+    for _ in range(2):
+        response, proposals = probe.chat(messages("system", [], "fixture"))
+        assert response["response"] == "open spotify" and not proposals
+        assert response["first_text_s"] is not None
