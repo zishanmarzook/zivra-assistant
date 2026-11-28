@@ -18,6 +18,8 @@ class Ollama(ChatProvider):
         self.timer.timeout.connect(lambda: self._abort("Ollama timed out. Retry or increase the timeout."))
         self.reply = None
         self.available = []
+        self.metadata = {}
+        self.metrics = {}
 
     def discover(self):
         self.available = []
@@ -46,6 +48,7 @@ class Ollama(ChatProvider):
         self.streaming = payload is not None
         self.buffer = bytearray()
         self.received = 0
+        self.metrics = {}
         self.done = False
         self.error = ""
         self.tool = None
@@ -75,8 +78,11 @@ class Ollama(ChatProvider):
         self.buffer.extend(data)
         if self.streaming:
             try:
-                while b"\n" in self.buffer:
-                    line, _, self.buffer = self.buffer.partition(b"\n")
+                lines = self.buffer.split(b"\n")
+                self.buffer = lines.pop()
+                for line in lines:
+                    if len(line) > 65536:
+                        raise ValueError
                     if line.strip():
                         self._record(line)
                 if len(self.buffer) > 65536:
@@ -96,7 +102,11 @@ class Ollama(ChatProvider):
                 raise ValueError
             self.tool = validate(msg["tool_calls"])
         self.done = row["done"]
-        self.delta.emit(msg["content"])
+        if self.done:
+            self.metrics = {key: row[key] for key in ("prompt_eval_count", "eval_count")
+                            if type(row.get(key)) is int and row[key] >= 0}
+        if msg["content"]:
+            self.delta.emit(msg["content"])
 
     def _finish(self):
         self.timer.stop()
@@ -120,6 +130,10 @@ class Ollama(ChatProvider):
                                       and isinstance(r.get("name"), str) and r["name"]
                                       and "cloud" not in r["name"].lower()
                                       and not r.get("remote_model") and not r.get("remote_host")]
+                    allowed = set(self.available)
+                    self.metadata = {row["name"]: row["size"] for row in rows
+                                     if isinstance(row, dict) and isinstance(row.get("name"), str)
+                                     and row["name"] in allowed and type(row.get("size")) is int}
                     self.models.emit(self.available)
             except (ValueError, TypeError, KeyError, RecursionError):
                 error = "Incomplete or invalid Ollama response. Refresh models and retry."

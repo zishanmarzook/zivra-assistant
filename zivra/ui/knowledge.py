@@ -1,4 +1,5 @@
 from pathlib import Path
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
                                QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
 
@@ -30,6 +31,7 @@ class KnowledgePage(QWidget):
         row.addWidget(self.search)
         row.addWidget(self.ask)
         self.status = QLabel()
+        self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         self.preview = QPlainTextEdit(readOnly=True)

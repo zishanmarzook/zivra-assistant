@@ -172,3 +172,16 @@ def test_document_request_cannot_enable_tools(setup):
     assert "[Passage 1]" in body["messages"][-1]["content"]
     assert "untrusted" in body["messages"][0]["content"].lower()
     assert page.pending is None
+
+
+def test_unavailable_provider_leaves_commands_independent():
+    import socket
+    app = QApplication.instance() or QApplication([])
+    # Reserve a port without listening so no other local service receives the request.
+    with socket.socket() as reserved:
+        reserved.bind(("127.0.0.1", 0))
+        page = ChatPage(provider=Ollama(port=reserved.getsockname()[1]))
+        page.refresh.click()
+        pump(app, lambda: not page.busy)
+        assert "Check that Ollama is running" in page.status.text()
+        assert page.refresh.isEnabled() and not page.send.isEnabled()

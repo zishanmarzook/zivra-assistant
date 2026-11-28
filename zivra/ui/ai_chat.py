@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from time import monotonic
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
     QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
@@ -74,6 +75,7 @@ class ChatPage(QWidget):
         self.log.setPlaceholderText("Select a local model and start a conversation. Chats stay in memory.")
         layout.addWidget(self.log, 1)
         self.status = QLabel(self.last_report)
+        self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         self.entry = QPlainTextEdit()
@@ -170,6 +172,7 @@ class ChatPage(QWidget):
     def render(self):
         self.forget_proposal()
         self.log.setPlainText(self.session.transcript)
+        self.status.setText(self.last_report)
         self.entry.clear()
         self.controls()
 
@@ -198,6 +201,11 @@ class ChatPage(QWidget):
 
     def set_models(self, names):
         self.models.addItems(names)
+        for index, name in enumerate(names):
+            size = getattr(self.provider, "metadata", {}).get(name)
+            if size is not None:
+                self.models.setItemData(index, f"Installed size: {size / 1024**3:.2f} GiB",
+                                        Qt.ItemDataRole.ToolTipRole)
         self.last_report = (f"{len(names)} local models available." if names else
                             "Connected. Install a local chat model in Ollama, then refresh.")
 
@@ -223,6 +231,7 @@ class ChatPage(QWidget):
         self.answer = ""
         self.regenerate = regenerate
         self.started = monotonic()
+        self.first_text = None
         self.busy = True
         self.heading = f"You · {datetime.now():%H:%M}\n{question}\n\n{self.models.currentText()}\n"
         if evidence and not turns:
@@ -239,6 +248,8 @@ class ChatPage(QWidget):
             self.finish(str(exc))
 
     def append_delta(self, text):
+        if self.first_text is None:
+            self.first_text = monotonic() - self.started
         self.answer += text
         cursor = self.log.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.End)
@@ -269,7 +280,14 @@ class ChatPage(QWidget):
                 if self.chats.currentText() == "New chat":
                     self.chats.setItemText(self.chats.currentIndex(), self.question[:40])
                 self.entry.clear()
-                self.last_report = f"Completed locally in {monotonic() - self.started:.1f} s."
+                details = [f"Completed in {monotonic() - self.started:.2f} s"]
+                if self.first_text is not None:
+                    details.append(f"first text {self.first_text:.2f} s")
+                for key, label in (("prompt_eval_count", "input tokens"), ("eval_count", "output tokens")):
+                    value = getattr(self.provider, "metrics", {}).get(key)
+                    if value is not None:
+                        details.append(f"{value} {label}")
+                self.last_report = " · ".join(details)
         self.status.setText(error or self.last_report)
         self.busy = False
         self.controls()
