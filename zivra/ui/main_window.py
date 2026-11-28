@@ -15,6 +15,7 @@ from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
 from zivra.ui.screen import ScreenPage
 from zivra.ui.search import SearchPage
+from zivra.ui.compact import CompactWindow
 from zivra.ui.centre import CommandCentre
 from zivra.ui.agents import AgentPage
 from zivra.ui.routines import RoutinePanel
@@ -100,6 +101,7 @@ class MainWindow(QMainWindow):
         self.build_files()
         self.build_plugins()
         self.build_settings()
+        self.compact = None
         self.install_tray()
         self.statusBar().showMessage("LOCAL COMMAND ENGINE • No cloud model • Microphone off")
         self.timer = QTimer(self)
@@ -142,6 +144,7 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout()
         for title, command in (("System report", "system status"), ("Open files", "open files"), ("Open Spotify", "open spotify")):
             self.button(row, title, lambda checked=False, c=command: self.submit(c))
+        self.button(row, "Compact assistant", self.open_compact)
         column.addLayout(row)
         self.text(column, "RECENT COMMANDS / Current session")
         self.recent = QListWidget()
@@ -180,6 +183,9 @@ class MainWindow(QMainWindow):
         self.transcription.setMaxLength(512)
         column.addWidget(self.transcription)
         self.button(column, "Submit reviewed command", lambda: self.submit(self.transcription.text().strip()))
+        self.voice_send = self.button(column, "Send reviewed transcript to AI Chat", self.voice_chat)
+        self.voice_send.setShortcut("Ctrl+Return")
+        self.listen_button.setShortcut("Ctrl+Shift+L")
         self.speech = SpeechPanel(self)
         column.addWidget(self.speech)
         column.addStretch()
@@ -290,12 +296,35 @@ class MainWindow(QMainWindow):
         restore = QAction("Restore ZIVRA", self)
         restore.triggered.connect(self.restore)
         menu.addAction(restore)
+        menu.addAction("Compact assistant", self.open_compact)
         quit_action = QAction("Quit", self)
         quit_action.triggered.connect(self.request_quit)
         menu.addAction(quit_action)
         self.tray.setContextMenu(menu)
         self.tray.activated.connect(lambda reason: self.restore() if reason == QSystemTrayIcon.ActivationReason.Trigger else None)
         self.tray.show()
+
+    def open_compact(self):
+        if self.compact is None:
+            self.compact = CompactWindow(self)
+        self.compact.showNormal()
+        self.compact.raise_()
+        self.compact.activateWindow()
+
+    def submit_chat_text(self, text):
+        chat = self.ai
+        if self.quitting or chat.busy or not text.strip() or not chat.models.currentText() or chat.entry.toPlainText():
+            return False
+        chat.allow.setChecked(False)
+        chat.entry.setPlainText(text.strip())
+        chat.generate()
+        return chat.busy
+
+    def voice_chat(self):
+        if self.submit_chat_text(self.transcription.text()):
+            self.navigation.setCurrentRow(PAGES.index("AI Chat"))
+        else:
+            self.voice_state.setText("Select a local model and finish any existing chat draft before sending.")
 
     def restore(self):
         self.showNormal()
@@ -508,6 +537,8 @@ class MainWindow(QMainWindow):
         self.refresh_plugins()
 
     def request_quit(self):
+        if self.compact:
+            self.compact.hide()
         self.ai.provider.cancel()
         self.agents.cancel()
         self.centre.cancel()

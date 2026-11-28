@@ -167,3 +167,21 @@ def test_screen_preview_discards_on_navigation_without_sending(app, tmp_path):
         assert not page.jpeg and not page.delay.isActive()
     finally:
         finish(window, app)
+
+
+def test_compact_is_explicit_and_preserves_full_chat_draft(app, tmp_path):
+    window = MainWindow(Settings(tmp_path))
+    try:
+        assert window.compact is None
+        window.open_compact()
+        compact = window.compact
+        assert compact.isVisible() and not compact.pin.isChecked()
+        window.ai.models.addItem("fixture")
+        window.ai.entry.setPlainText("draft")
+        compact.entry.setText("another question")
+        compact.submit()
+        assert window.ai.entry.toPlainText() == "draft" and not window.ai.busy
+        compact.close()
+        assert not compact.timer.isActive()
+    finally:
+        finish(window, app)
