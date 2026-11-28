@@ -104,3 +104,29 @@ def test_voice_transcript_requires_submission(app, tmp_path, monkeypatch):
         assert not window.chat.toPlainText()
     finally:
         finish(window, app)
+
+
+def test_memory_review_checkpoint_and_resume(app, tmp_path):
+    from zivra.ai.conversation import Turn
+    window = MainWindow(Settings(tmp_path))
+    try:
+        window.show()
+        window.navigation.setCurrentRow(PAGES.index("Memory"))
+        memory = window.memory
+        pump(app, lambda: memory.isEnabled())
+        assert not memory.enabled.isChecked()
+        window.ai.session.turns.append(Turn("I prefer Rust.", "Understood."))
+        memory.propose()
+        assert memory.title.text() == "I prefer Rust."
+        memory.enabled.click()
+        pump(app, lambda: memory.isEnabled() and not window.jobs)
+        assert not memory.store.records()
+        memory.capture()
+        memory.save()
+        pump(app, lambda: memory.isEnabled() and memory.list.count() == 1)
+        memory.list.setCurrentRow(0)
+        memory.open_chat()
+        assert window.ai.session.turns == [Turn("I prefer Rust.", "Understood.")]
+        assert window.navigation.currentItem().text() == "AI Chat"
+    finally:
+        finish(window, app)

@@ -86,7 +86,7 @@ class KnowledgePage(QWidget):
                 self.docs.addItem(name, doc)
             if select is not None:
                 self.docs.setCurrentIndex(self.docs.findData(select))
-            self.status.setText(f"{len(rows)} imported documents · UTF-8 · 512 KiB per file")
+            self.status.setText(f"{len(rows)} imported documents · 512 KiB per file")
         self.job(self.store.documents, listed)
 
     def embed(self):
@@ -132,6 +132,8 @@ class KnowledgePage(QWidget):
             return self.store.ranked(doc, query, limit), mode, monotonic() - start
         def found(result):
             rows, mode, elapsed = result
+            self.window.lab.record("Retrieval", passages=len(rows), seconds=round(elapsed, 3),
+                                   mode="keyword fallback" if mode.startswith("Keyword fallback") else mode)
             self.status.setText(f"{mode} · {elapsed:.3f} s")
             evidence = "\n\n".join(f"{hit.document} [Passage {hit.number}] · score {hit.score:.4f}\n{hit.text}" for hit in rows)
             self.preview.setPlainText(evidence)
@@ -146,5 +148,13 @@ class KnowledgePage(QWidget):
                 chat.entry.setPlainText(query)
                 self.window.pages.setCurrentWidget(self.window.layouts["AI Chat"].parentWidget())
                 self.window.navigation.setCurrentRow(self.window.pages.currentIndex())
-                chat.generate(evidence=evidence)
+                # Share the remaining byte budget across citations, including multibyte text.
+                room = 2900 - len((chat.prompt.text() + query).encode()) - 200
+                per_hit = max(0, room // len(rows))
+                excerpts = []
+                for hit in rows:
+                    label = f"{hit.document} [Passage {hit.number}]\n"
+                    size = max(0, per_hit - len(label.encode()) - 2)
+                    excerpts.append(label + hit.text.encode()[:size].decode(errors="ignore"))
+                chat.generate(evidence="\n\n".join(excerpts))
         self.job(search, found)

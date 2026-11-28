@@ -27,9 +27,10 @@ class Session:
 
 
 class ChatPage(QWidget):
-    def __init__(self, parent=None, provider=None, run_job=None, dispatch=None):
+    def __init__(self, parent=None, provider=None, run_job=None, dispatch=None, observe=None):
         super().__init__(parent)
         self.provider = provider or Ollama(self)
+        self.observe = observe
         self.run_job = run_job
         self.dispatch = dispatch
         self.pending = None
@@ -165,7 +166,10 @@ class ChatPage(QWidget):
         self.busy = True
         self.controls()
         self.stop.setEnabled(False)
+        started = monotonic()
         def completed(value, error):
+            if self.observe:
+                self.observe("Tool", name=tool.name, seconds=round(monotonic()-started, 3), result="error" if error else "completed")
             self.busy = False
             self.controls()
             self.status.setText(f"Tool {tool.name} · " + (f"Failed: {error}" if error else str(value)))
@@ -290,6 +294,17 @@ class ChatPage(QWidget):
                     if value is not None:
                         details.append(f"{value} {label}")
                 self.last_report = " · ".join(details)
+        if self.observe:
+            if self.question:
+                fields = dict(model=self.models.currentText(), seconds=round(monotonic()-self.started, 3),
+                              result="error or stopped" if error else "completed")
+                metrics = getattr(self.provider, "metrics", {})
+                fields.update(metrics)
+                if metrics.get("eval_duration") and "eval_count" in metrics:
+                    fields["tokens_per_second"] = round(metrics["eval_count"] * 1e9 / metrics["eval_duration"], 2)
+                self.observe("Generation", **fields)
+            else:
+                self.observe("Ollama discovery", models=self.models.count(), result="error" if error else "connected")
         self.status.setText(error or self.last_report)
         self.busy = False
         self.controls()

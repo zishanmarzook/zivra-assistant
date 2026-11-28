@@ -103,7 +103,7 @@ class Ollama(ChatProvider):
             self.tool = validate(msg["tool_calls"])
         self.done = row["done"]
         if self.done:
-            self.metrics = {key: row[key] for key in ("prompt_eval_count", "eval_count")
+            self.metrics = {key: row[key] for key in ("prompt_eval_count", "eval_count", "eval_duration")
                             if type(row.get(key)) is int and row[key] >= 0}
         if msg["content"]:
             self.delta.emit(msg["content"])

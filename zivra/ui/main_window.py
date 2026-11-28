@@ -17,6 +17,7 @@ from zivra.ui.agents import AgentPage
 from zivra.ui.routines import RoutinePanel
 from zivra.ui.speech import SpeechPanel
 from zivra.ui.tasks import TaskPage
+from zivra.ui.laboratory import Laboratory
 from zivra.ui.memory import MemoryPage
 from zivra.ui.knowledge import KnowledgePage
 from zivra.ui.ai_chat import ChatPage
@@ -24,7 +25,7 @@ from zivra.ui.theme import STYLE
 from zivra.ui.workers import Job
 
 PAGES = ("Dashboard", "Commands", "AI Chat", "Knowledge", "Memory", "Agents", "Tasks", "Voice Assistant", "Applications", "Automation",
-         "Integrations", "System Monitor", "File Manager", "Plugins", "Settings")
+         "Integrations", "System Monitor", "File Manager", "Plugins", "Laboratory", "Settings")
 
 
 class MainWindow(QMainWindow):
@@ -70,7 +71,9 @@ class MainWindow(QMainWindow):
         self.navigation.setCurrentRow(0)
         self.build_dashboard()
         self.build_chat()
-        self.ai = ChatPage(self, run_job=self.start_job, dispatch=self.assistant.dispatch_reviewed)
+        self.lab = Laboratory(self)
+        self.layouts["Laboratory"].addWidget(self.lab)
+        self.ai = ChatPage(self, run_job=self.start_job, dispatch=self.assistant.dispatch_reviewed, observe=self.lab.record)
         self.layouts["AI Chat"].addWidget(self.ai)
         self.knowledge = KnowledgePage(self)
         self.layouts["Knowledge"].addWidget(self.knowledge)
@@ -372,6 +375,7 @@ class MainWindow(QMainWindow):
         if error:
             self.monitor_text.setText("Metrics unavailable: " + error)
             return
+        self.lab.resources.setText(f"CPU {metrics['cpu']:.0f}%   ·   RAM {metrics['memory']:.0f}%   ·   Process {metrics['rss_mb']:.1f} MB")
         values = {"CPU": f"{metrics['cpu']:.0f}%", "Memory": f"{metrics['memory']:.0f}%",
                   "Network": "Sampling…" if metrics['network_kbps'] is None else f"{metrics['network_kbps']:.1f} KB/s",
                   "Battery": "Not reported" if metrics['battery'] is None else f"{metrics['battery']:.0f}%"}

@@ -118,6 +118,7 @@ class AgentPage(QWidget):
         if self.task.cancelled.is_set() or error:
             self.finish(error or "Cancelled")
             return
+        self.window.lab.record("Agent tool", name=self.task.agent.tool, seconds=round(monotonic()-self.task.started, 3))
         self.event_line(f"Completed {self.task.agent.tool}")
         self.output.setPlainText(evidence)
         if not self.model:
@@ -163,5 +164,6 @@ class AgentPage(QWidget):
         state = "Cancelled" if self.task.cancelled.is_set() else ("Failed" if error else "Completed")
         self.event_line(state + (f" · {error}" if error else ""))
         self.status.setText(state)
+        self.window.lab.record("Agent task", agent=self.task.agent.name, state=state, seconds=round(monotonic()-self.task.started, 3))
         self.task = None
         self.active(False)
