@@ -1,7 +1,9 @@
 from pathlib import Path
+from time import monotonic
+from zivra.memory.embeddings import OllamaEmbeddings
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
-                               QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
+                               QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from zivra.memory.knowledge import Knowledge
 
@@ -21,6 +23,21 @@ class KnowledgePage(QWidget):
         self.remove = QPushButton("Remove")
         for button in (self.add, self.remove):
             row.addWidget(button)
+        self.reindex = QPushButton("Replace from file")
+        row.addWidget(self.reindex)
+        self.reindex.clicked.connect(lambda: self.choose(True))
+        options = QHBoxLayout()
+        layout.addLayout(options)
+        self.model = QLineEdit(placeholderText="Optional installed Ollama embedding model")
+        options.addWidget(self.model)
+        self.index = QPushButton("Embed next 12 passages")
+        options.addWidget(self.index)
+        self.index.clicked.connect(self.embed)
+        self.limit = QSpinBox()
+        self.limit.setRange(1, 8)
+        self.limit.setValue(2)
+        self.limit.setPrefix("Passages ")
+        options.addWidget(self.limit)
         self.query = QLineEdit(placeholderText="Question or search terms for the selected document")
         self.query.setMaxLength(512)
         layout.addWidget(self.query)
@@ -64,6 +81,7 @@ class KnowledgePage(QWidget):
     def refresh(self, select=None):
         def listed(rows):
             self.docs.clear()
+            self.docs.addItem("All imported documents", None)
             for doc, name in rows:
                 self.docs.addItem(name, doc)
             if select is not None:
@@ -71,11 +89,22 @@ class KnowledgePage(QWidget):
             self.status.setText(f"{len(rows)} imported documents · UTF-8 · 512 KiB per file")
         self.job(self.store.documents, listed)
 
-    def choose(self):
+    def embed(self):
+        doc, model = self.docs.currentData(), self.model.text().strip()
+        if doc is None or not model:
+            self.status.setText("Select one document and enter the installed embedding model name.")
+            return
+        self.job(lambda: self.store.index_batch(doc, OllamaEmbeddings(model)),
+                 lambda n: self.status.setText(f"Added {n} passages." if n else "Index is current."))
+
+    def choose(self, replace=False):
+        doc = self.docs.currentData() if replace else None
+        if replace and (doc is None or not self.window.confirm("Replace the selected indexed document?")):
+            return
         path, _ = QFileDialog.getOpenFileName(self, "Import a copy into local knowledge", "",
-                                              "Text and source (*.txt *.md *.csv *.py *.js *.rs)")
+                                              "Documents (*.txt *.md *.csv *.json *.pdf *.docx *.py *.js *.ts *.rs *.c *.cpp *.h *.java *.cs *.go)")
         if path:
-            self.job(lambda: self.store.import_file(Path(path)), self.refresh)
+            self.job(lambda: self.store.import_file(Path(path), doc), self.refresh)
 
     def delete(self):
         doc = self.docs.currentData()
@@ -86,12 +115,25 @@ class KnowledgePage(QWidget):
     def retrieve(self, ask):
         doc = self.docs.currentData()
         query = self.query.text().strip()
-        if doc is None or not query:
+        if not query:
             self.status.setText("Select an imported document and enter a question.")
             return
-        name = self.docs.currentText()
-        def found(rows):
-            evidence = "\n\n".join(f"[Passage {n}] {text}" for n, text in rows)
+        model, limit = self.model.text().strip(), self.limit.value()
+        def search():
+            start = monotonic()
+            mode = "Keyword"
+            if model:
+                try:
+                    rows = self.store.ranked(doc, query, limit, OllamaEmbeddings(model))
+                    mode = "Keyword + available vectors"
+                    return rows, mode, monotonic() - start
+                except (ValueError, OSError) as error:
+                    mode = f"Keyword fallback ({error})"
+            return self.store.ranked(doc, query, limit), mode, monotonic() - start
+        def found(result):
+            rows, mode, elapsed = result
+            self.status.setText(f"{mode} · {elapsed:.3f} s")
+            evidence = "\n\n".join(f"{hit.document} [Passage {hit.number}] · score {hit.score:.4f}\n{hit.text}" for hit in rows)
             self.preview.setPlainText(evidence)
             if not rows:
                 self.status.setText("No matching passages. Try a term from the document.")
@@ -104,5 +146,5 @@ class KnowledgePage(QWidget):
                 chat.entry.setPlainText(query)
                 self.window.pages.setCurrentWidget(self.window.layouts["AI Chat"].parentWidget())
                 self.window.navigation.setCurrentRow(self.window.pages.currentIndex())
-                chat.generate(evidence=f"Document: {name}\n{evidence}")
-        self.job(lambda: self.store.search(doc, query), found)
+                chat.generate(evidence=evidence)
+        self.job(search, found)
