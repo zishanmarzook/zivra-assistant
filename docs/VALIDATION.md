@@ -1,4 +1,8 @@
-# Current-instance validation
+# Validation
+
+For the current 100-test suite, executable verification procedure and open device checks, see the [Phase 3 handoff](PHASE-3.md).
+
+## Original reconstruction baseline
 
 Validated in the Linux cloud environment with Python 3.12 and PySide6 6.10.2.
 

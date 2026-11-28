@@ -2,6 +2,11 @@
 
 ## Unreleased platform branch
 
+- Preview and run source-scoped objectives, inspect selected Python and JavaScript projects and review evidence IDs in optional local synthesis.
+- Edit ordered report workflows, approve local schedules, inspect run history and search across current local stores.
+- Add a manual screen preview for local vision, compact chat, model comparisons, session privacy controls and a versioned bundled plugin example.
+- Add an opt-in live-model acceptance command and versioned deterministic evaluation. See the [Phase 3 handoff](docs/PHASE-3.md).
+
 - Add opt-in memory and conversation checkpoints, local task management and manual report workflows.
 - Add local vector search, document parsing, cited cross-document retrieval and bounded agent workspaces.
 - Review native tool arguments before execution and inspect real operational measurements in Laboratory.

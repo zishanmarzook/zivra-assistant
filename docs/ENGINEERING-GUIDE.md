@@ -47,3 +47,11 @@ The earlier sections describe the initial platform. The following paths extend t
 - [Tasks](../zivra/productivity/tasks.py) enforces parent and child relationships with SQLite foreign keys. [Manual workflows](../zivra/productivity/routines.py) validate their ordered steps both when saved and when run. Only built-in report steps can run. [Speech output](../zivra/ui/speech.py) loads Windows SAPI on explicit activation. [Laboratory](../zivra/ui/laboratory.py) displays at most 200 events and requires no external telemetry service.
 
 See [the current handoff and evaluation steps](PHASE-2.md).
+
+## From an objective to a reviewed result
+
+In Command Centre, try `Compare my project and documents`. Selecting Project and Knowledge constructs a request with those two source grants. Preview fixes the order of reads and shows the tools. Run sends each read to a worker and attaches its actual result to the objective as labeled evidence. A failed read preserves earlier results and offers one explicit retry. Selecting local synthesis adds a single final model call with a byte budget divided among the evidence items. The reviewer checks whether cited IDs exist. Read the referenced excerpt to judge factual support. [Command Centre](../zivra/ui/centre.py) · [Objective state transitions](../zivra/ai/orchestration.py)
+
+A saved workflow is an ordered list of validated report actions. At execution each step re-enters the scoped tool registry. A schedule stores local due time and recurrence. The poller claims a due occurrence and advances the schedule in a transaction before starting a worker. Two polls cannot claim the same occurrence. A crash after the claim can leave an incomplete run. [Editor and polling](../zivra/ui/routines.py) · [Storage and claims](../zivra/productivity/routines.py)
+
+To build your own extension or reproduce the acceptance evidence, follow the [extension guide](EXTENDING-ZIVRA.md) and [Phase 3 handoff](PHASE-3.md).

@@ -40,3 +40,27 @@ flowchart LR
 ```
 
 The local inference client shares the Qt event loop using nonblocking network I/O. Each selected-document request includes bounded excerpts as untrusted user data. Tool proposals are disabled in document-grounded chats. In other chats a user can enable proposals for one send. After validation a separate approval is required to execute a bundled intent. See [the source walkthrough](ENGINEERING-GUIDE.md) and [the original decision](decisions/001-local-chat.md).
+
+## Coordinated objectives and local automation
+
+```mermaid
+flowchart TD
+    User -->|objective and source choices| Preview
+    Preview -->|Run| Coordinator
+    Coordinator -->|typed read and grant| Registry
+    Registry --> Project[Selected project]
+    Registry --> Stores[Knowledge, memory and tasks]
+    Registry --> Metrics[System adapter]
+    Registry --> Evidence
+    Evidence -->|bounded labeled excerpts| LocalOllama[Optional local synthesis]
+    LocalOllama --> Report
+    Evidence --> Report
+    Coordinator -->|typed effect or exact workflow| Review[Desktop approval]
+    Review --> Executor[Trusted dispatcher or workflow runner]
+    Executor --> Evidence
+    Schedule[Reviewed local schedule] --> Claim[SQLite occurrence claim]
+    Claim --> Runner[Read-only workflow runner]
+    Runner --> Registry
+```
+
+The coordinator freezes an objective and its grants at preview. It spends steps sequentially and retains partial evidence after a failure. Text from a repository, document or model cannot add a step or grant. Report workflows share the scoped tool registry. Scheduled occurrences persist in the routines store, while multi-step objective events live only in the desktop session. [Planner and lifecycle](../zivra/ai/orchestration.py) · [Scoped tools](../zivra/tools/local.py) · [Workflow storage and execution](../zivra/productivity/routines.py)
