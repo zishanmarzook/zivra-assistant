@@ -39,3 +39,29 @@ def test_permission_replay_cancel_and_partial_failure(tmp_path):
     other.cancelled.set()
     with pytest.raises(InterruptedError):
         other.action(other.next_step, lambda _: pytest.fail(), True)
+
+
+def test_retry_preserves_prior_evidence_and_never_exceeds_budget(tmp_path):
+    task = Objective(Request("inspect my project", frozenset({Source.PROJECT})))
+    ctx = Context(tmp_path, None, None)
+    for attempt in range(2):
+        with pytest.raises(ValueError):
+            task.read(task.next_step, ctx)
+        if attempt == 0:
+            task.retry_read()
+    with pytest.raises(RuntimeError):
+        task.retry_read()
+    assert task.status == "failed" and not task.evidence
+
+
+def test_unselected_source_hints_never_grant_read_access():
+    task = Objective(Request("inspect my private memory and documents", model="fixture"))
+    assert task.allowed == {"inference.local"}
+    assert len(task.plan) == 1
+
+
+def test_objective_deadline_prevents_approved_write():
+    task = Objective(Request("create task: test"))
+    task.deadline = task.started
+    with pytest.raises(TimeoutError):
+        task.action(task.next_step, lambda _: pytest.fail(), True)

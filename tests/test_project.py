@@ -24,3 +24,22 @@ def test_project_refuses_complex_ignore(tmp_path):
     (tmp_path / ".gitignore").write_text("[a-z]key.js")
     with pytest.raises(ValueError, match="ignore"):
         run_tool("project.inspect", {"query":"x"}, Context(tmp_path,None,tmp_path), {"project.read"}, Event())
+
+
+def test_project_skips_symlinks_and_nested_ignore(tmp_path):
+    root = tmp_path / "project"
+    root.mkdir()
+    lib = root / "lib"
+    lib.mkdir()
+    (lib / ".gitignore").write_text("/omit.js")
+    (lib / "omit.js").write_text("do_not_read")
+    (lib / "include.js").write_text("function allowed(){}")
+    outside = tmp_path / "outside.js"
+    outside.write_text("external_value")
+    try:
+        (root / "alias.js").symlink_to(outside)
+    except OSError:
+        # Windows accounts can lack symlink privileges. Nested ignore remains tested.
+        pass
+    report = run_tool("project.inspect", {"query":"external_value"}, Context(tmp_path,None,root), {"project.read"}, Event())
+    assert "allowed" in report and "alias.js" not in report and "omit.js" not in report

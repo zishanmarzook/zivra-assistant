@@ -22,9 +22,9 @@ def _linked(path):
     return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 0x400)
 
 
-def _rules(directory, root):
+def _rules(directory, file=None):
     """Negations never reopen exclusions. Unsupported patterns stop collection."""
-    path = directory / ".gitignore"
+    path = file or directory / ".gitignore"
     if not path.exists() and not path.is_symlink():
         return []
     if _linked(path) or not path.is_file() or path.stat().st_size > 16384:
@@ -57,6 +57,8 @@ def _text(path, root):
         info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 32768:
             return ""
+        if not os.path.samestat(info, path.stat()) or not path.resolve(strict=True).is_relative_to(root):
+            raise ValueError("Project file changed during inspection.")
         raw = stream.read(32769)
         if len(raw) > 32768 or b"\0" in raw:
             return ""
@@ -72,7 +74,10 @@ def inspect(ctx, query, check):
     if not isinstance(path, Path) or _linked(path) or not path.is_dir():
         raise ValueError("Select a local project directory.")
     root = path.resolve(strict=True)
-    pending = [(root, [])]
+    excludes = root / ".git" / "info" / "exclude"
+    if excludes.is_file() and not excludes.resolve().is_relative_to(root):
+        raise ValueError("Repository exclusions point outside the project.")
+    pending = [(root, _rules(root, excludes) if excludes.is_file() else [])]
     report, patch = [], ""
     entries = files = 0
     counts = {}
@@ -82,7 +87,7 @@ def inspect(ctx, query, check):
         check()
         if _linked(directory) or not directory.resolve(strict=True).is_relative_to(root):
             continue
-        rules = inherited + _rules(directory, root)
+        rules = inherited + _rules(directory)
         with os.scandir(directory) as children:
             for child in children:
                 check()
@@ -99,7 +104,7 @@ def inspect(ctx, query, check):
                     continue
                 relative = item.relative_to(root).as_posix()
                 if child.is_dir(follow_symlinks=False):
-                    if len(item.relative_to(root).parts) < 6:
+                    if len(item.relative_to(root).parts) < 6 and not (item / ".git").exists():
                         pending.append((item, rules))
                     continue
                 language = SOURCE.get(item.suffix.casefold())
@@ -122,8 +127,10 @@ def inspect(ctx, query, check):
                             detail.append(f"Review bare except at {bare[:5]}")
                         clean = re.sub(r"[ \t]+(?=\r?$)", "", text, flags=re.M)
                         if not patch and text != clean and ast.dump(tree) == ast.dump(ast.parse(clean)):
-                            patch = "".join(difflib.unified_diff(text.splitlines(True), clean.splitlines(True),
-                                                f"a/{relative}", f"b/{relative}", n=1))[:2400]
+                            candidate = "".join(difflib.unified_diff(text.splitlines(True), clean.splitlines(True),
+                                                f"a/{relative}", f"b/{relative}", n=1))
+                            if len(candidate) <= 2400:
+                                patch = candidate
                     except (SyntaxError, RecursionError, ValueError):
                         detail.append("Python syntax could not be parsed")
                 elif language:
