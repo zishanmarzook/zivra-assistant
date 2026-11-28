@@ -4,7 +4,7 @@ This branch produces an unsigned **review candidate**. Publish a public release 
 
 | Gate | Result for this candidate |
 | --- | --- |
-| A · Engineering | Deterministic suite passes on Linux. Check the Windows and Ubuntu jobs on the exact PR head. The Phase 3 baseline was 100 tests. |
+| A · Engineering | 129 tests pass on the local Linux runner. Check the Windows and Ubuntu jobs on the exact PR head. The Phase 3 baseline was 100 tests. |
 | B · Packaging | The Windows workflow builds the portable folder, starts the EXE with `--smoke-test`, checks its embedded ProductVersion and hashes the files. Confirm the matching artifact and its archive digest before installation. |
 | C · AI | **Open.** The Linux live run had no Ollama installation or service. Only the independent memory stage passed. Requires a genuine chat and successful semantic retrieval on installed models. |
 | D · Security | Automated checks cover scoped reads, unexpected arguments, link and path restrictions, stale approvals, checkpoint grants, loopback pairing, origin checks, replay, expiry and revocation. LAN access and patch application are disabled. See residual risks in the threat model. |

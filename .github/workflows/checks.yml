@@ -25,6 +25,15 @@ jobs:
       - run: python -m zivra --smoke-test
         env:
           ZIVRA_DATA_DIR: ${{ runner.temp }}/zivra-smoke
+      - name: Check independent acceptance launcher without model weights
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'zivra-memory-check.json'
+          ./scripts/Test-LocalModels.ps1 -PythonExecutable (Get-Command python).Source -Chat absent -Embedding absent -Stage memory -Report $report
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $record = Get-Content $report -Raw | ConvertFrom-Json
+          if (!$record.passed -or $record.ai_gate.verified -or $record.events[0].stage -ne 'memory') { throw 'Invalid isolated memory result' }
       - name: Package and test Windows executable
         if: runner.os == 'Windows'
         shell: pwsh

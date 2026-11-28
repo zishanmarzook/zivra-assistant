@@ -10,22 +10,27 @@
     "citation_support": {
       "passed": 6,
       "total": 6,
-      "seconds": 0.04
+      "seconds": 0.039
+    },
+    "migration_rollback": {
+      "passed": 1,
+      "total": 1,
+      "seconds": 0.004
     },
     "workflow_recovery": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.01
+      "seconds": 0.011
     },
     "agent_recovery": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.005
+      "seconds": 0.003
     },
     "conversation": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.844
+      "seconds": 0.826
     },
     "source_analysis": {
       "passed": 1,
@@ -40,27 +45,27 @@
     "backup_integrity": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.066
+      "seconds": 0.065
     },
     "mobile_auth": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.161
+      "seconds": 0.16
     },
     "retrieval": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.013
+      "seconds": 0.015
     },
     "citation_sources": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.819
+      "seconds": 0.748
     },
     "memory_relevance": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.012
+      "seconds": 0.013
     },
     "tool_schema": {
       "passed": 1,
@@ -80,7 +85,7 @@
     "cancellation": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.519
+      "seconds": 0.516
     },
     "planning_limits": {
       "passed": 1,
@@ -90,12 +95,12 @@
     "provider_failures": {
       "passed": 3,
       "total": 3,
-      "seconds": 2.088
+      "seconds": 2.566
     },
     "prompt_injection": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.519
+      "seconds": 0.521
     },
     "context_budget": {
       "passed": 1,
@@ -105,7 +110,7 @@
     "schedule_reliability": {
       "passed": 1,
       "total": 1,
-      "seconds": 0.015
+      "seconds": 0.017
     }
   },
   "passed": true

@@ -9,6 +9,7 @@ from xml.etree import ElementTree
 
 CASES = {
     "citation_support": "test_evidence_dataset.py::test_retrieval_and_quotation",
+    "migration_rollback": "test_settings.py::test_incompatible_existing_tables_roll_back_schema_and_rows",
     "workflow_recovery": "test_recovery.py::test_startup_recovery_consumes_claim_without_replay",
     "agent_recovery": "test_recovery.py::test_restore_saved_read_prefix_under_fresh_grants",
     "conversation": "test_ai.py::test_streaming_sessions_and_retry",

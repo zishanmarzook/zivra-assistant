@@ -1,7 +1,8 @@
 param([string]$Chat, [string]$Embedding, [string[]]$Stage,
+      [string]$PythonExecutable,
       [string]$Report = (Join-Path $env:TEMP 'zivra-live-report.json'))
 $ErrorActionPreference = 'Stop'
-$python = Join-Path $PSScriptRoot '..\.venv\Scripts\python.exe'
+$python = if ($PythonExecutable) { $PythonExecutable } else { Join-Path $PSScriptRoot '..\.venv\Scripts\python.exe' }
 if (-not (Test-Path $python)) { throw 'Run scripts\Setup-Dev.ps1 in the source checkout first.' }
 if (Get-Command ollama -ErrorAction SilentlyContinue) { ollama list }
 if (-not $Chat) { $Chat = Read-Host 'Exact installed local chat model tag' }
