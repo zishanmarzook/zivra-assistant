@@ -77,7 +77,7 @@ class Probe:
 
 
 STAGES = ("discovery", "chat", "follow_up", "stream_cancel", "memory", "embeddings",
-          "cited_answer", "proposal_rejected", "proposal_approved", "objective", "recovery")
+          "cited_answer", "structured", "programming", "proposal_rejected", "proposal_approved", "objective", "recovery")
 MODEL_STAGES = set(STAGES) - {"discovery", "memory", "embeddings"}
 
 
@@ -109,11 +109,26 @@ def exercise(stage, probe, embedding, root, assistant):
                                             "What was the codeword?"))
             require("orchid" in answer["response"].lower(), "Follow-up did not recover ORCHID.")
         return answer
-    if stage in ("stream_cancel", "recovery"):
+    if stage == "stream_cancel":
         result, _ = probe.chat(messages("Write a long response.", [], "Explain the lifecycle of a tree."), stop=True)
-        if stage == "recovery":
-            result, _ = probe.chat(messages("Answer briefly.", [], "Name a tree."))
-            require(result["response"].strip(), "No response after cancellation.")
+        return result
+    if stage == "recovery":
+        try:
+            probe.chat([{"role": "user", "content": {"invalid_fixture": True}}])
+        except ValueError:
+            pass
+        else:
+            raise ValueError("Provider accepted the invalid message fixture.")
+        result, _ = probe.chat(messages("Answer briefly.", [], "Name a tree."))
+        require(result["response"].strip(), "No response after provider failure.")
+        return result
+    if stage == "structured":
+        result, _ = probe.chat(messages("Return only one JSON object.", [], 'Return the key "total" with integer value 7.'))
+        require(json.loads(result["response"]) == {"total": 7}, "Unexpected structured answer.")
+        return result
+    if stage == "programming":
+        result, _ = probe.chat(messages("Answer with the integer only.", [], "In Python what does sum(range(4)) return?"))
+        require(result["response"].strip() == "6", "Expected the integer 6.")
         return result
     if stage in ("memory", "objective"):
         memory = PersonalMemory(root)

@@ -56,3 +56,16 @@ def test_schedule_review_must_match_at_commit(tmp_path):
     with pytest.raises(ValueError, match="changed"):
         store.schedule("brief", "Once", "2026-01-01 09:00", reviewed=["Open tasks"])
     assert not store.schedules()
+
+
+def test_restore_saved_read_prefix_under_fresh_grants(tmp_path):
+    store = Checkpoints(tmp_path)
+    request = Request("review",frozenset({Source.KNOWLEDGE,Source.SYSTEM}),temporary=False)
+    old = Objective(request)
+    old.read(old.next_step, Context(tmp_path,None))
+    store.save(old,None)
+    new = Objective(request)
+    store.resume(old.id, new, None)
+    assert new.id != old.id and new.cursor == 1 and new.next_step.name == "system.status"
+    new.read(new.next_step,Context(tmp_path,lambda _: "RAM 48%"))
+    assert new.status == "completed"

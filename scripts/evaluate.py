@@ -8,6 +8,14 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 CASES = {
+    "citation_support": "test_evidence_dataset.py::test_retrieval_and_quotation",
+    "workflow_recovery": "test_recovery.py::test_startup_recovery_consumes_claim_without_replay",
+    "agent_recovery": "test_recovery.py::test_restore_saved_read_prefix_under_fresh_grants",
+    "conversation": "test_ai.py::test_streaming_sessions_and_retry",
+    "source_analysis": "test_project.py::test_project_ignores_and_bounded_diff",
+    "structured_response": "test_ai.py::test_model_lab_runs_comparison_sequentially",
+    "backup_integrity": "test_backup.py::test_restore_separate_profile_without_authority",
+    "mobile_auth": "test_companion.py::test_private_routes_require_pair_and_immediate_revocation",
     "retrieval": "test_semantic.py::test_cross_document_synonyms_and_reindex",
     "citation_sources": "test_ai.py::test_knowledge_page_to_model_and_back_to_commands",
     "memory_relevance": "test_personal.py::test_consent_review_relevance_and_reset",
@@ -25,7 +33,7 @@ CASES = {
 
 def main():
     root = Path(__file__).resolve().parents[1]
-    report = {"dataset":"zivra-behavior-v1", "provider":"deterministic fixtures", "model":None,
+    report = {"dataset":"zivra-behavior-v2", "provider":"deterministic fixtures", "model":None,
               "configuration":{"python":sys.version.split()[0], "qt":"offscreen"}, "categories":{}}
     with TemporaryDirectory() as folder:
         xml = Path(folder) / "results.xml"

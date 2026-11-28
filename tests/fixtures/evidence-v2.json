@@ -1,0 +1,13 @@
+{
+  "documents": {"biology.txt": "Lichens combine a fungus and a photosynthetic partner. They grow on bark and stone.",
+                "lab.md": "The robotics lab opens Thursday at noon. Safety goggles are kept beside the lathe.",
+                "software.md": "The scheduler records an occurrence before starting its report. A failed run retains its history."},
+  "cases": [
+    ["photosynthetic", "biology.txt", "photosynthetic partner", true],
+    ["lichens", "biology.txt", "produce lithium batteries", false],
+    ["goggles", "lab.md", "beside the lathe", true],
+    ["robotics", "lab.md", "opens Wednesday at noon", false],
+    ["scheduler", "software.md", "records an occurrence", true],
+    ["occurrence", "software.md", "runs every minute", false]
+  ]
+}
