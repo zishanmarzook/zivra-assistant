@@ -36,14 +36,18 @@ def main(argv=None):
     try:
         from sqlite3 import DatabaseError
         from zivra.productivity.routines import Routines
-        try:
-            interrupted = Routines(settings.directory).recover_interrupted()
-            notice = f"{interrupted} interrupted workflow(s). Review Automation → Run history." if interrupted else ""
-        except (DatabaseError, ValueError) as error:
-            notice = f"Workflow recovery unavailable: {error}"
+        from zivra.agents.checkpoints import Checkpoints
+        notices = []
+        for store, label in ((Routines, "workflow runs"), (Checkpoints, "saved objectives")):
+            try:
+                count = store(settings.directory).recover_interrupted()
+                if count:
+                    notices.append(f"{count} interrupted {label}.")
+            except (DatabaseError, ValueError) as error:
+                notices.append(f"Recovery unavailable for {label}: {error}")
         window = MainWindow(settings)
-        if notice:
-            window.statusBar().showMessage(notice)
+        if notices:
+            window.statusBar().showMessage(" ".join(notices))
         window.show()
         if args.smoke_test:
             # Check real worker results, not just whether a window was constructed.

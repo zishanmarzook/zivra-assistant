@@ -69,3 +69,29 @@ def test_restore_saved_read_prefix_under_fresh_grants(tmp_path):
     assert new.id != old.id and new.cursor == 1 and new.next_step.name == "system.status"
     new.read(new.next_step,Context(tmp_path,lambda _: "RAM 48%"))
     assert new.status == "completed"
+
+
+def test_reopen_interrupted_saved_objective_preserves_evidence(tmp_path):
+    store = Checkpoints(tmp_path)
+    objective = Objective(Request("review", frozenset({Source.KNOWLEDGE}), model="local", temporary=False))
+    store.save(objective, None)
+    assert store.recover_interrupted() == 0
+    objective.read(objective.next_step, Context(tmp_path,None))
+    store.save(objective, None, active=True)
+    assert Checkpoints(tmp_path).recover_interrupted() == 1
+    _, state, data = store.get(objective.id)
+    assert state == "Interrupted" and data["evidence"][0][0] == "knowledge.search"
+
+
+def test_future_profile_schema_survives_failed_recovery(tmp_path):
+    store = Checkpoints(tmp_path)
+    with store.db() as db:
+        db.execute("INSERT INTO checkpoint VALUES ('x','private objective','In progress','{}')")
+        db.execute("PRAGMA user_version=99")
+    with pytest.raises(ValueError, match="Unsupported"):
+        store.recover_interrupted()
+    import sqlite3
+    from contextlib import closing
+    with closing(sqlite3.connect(store.path)) as db:
+        assert db.execute("SELECT objective,state FROM checkpoint").fetchone() == ("private objective","In progress")
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 99

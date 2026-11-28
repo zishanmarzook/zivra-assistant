@@ -56,7 +56,7 @@ class SnapshotControls:
                 self.tracked = None
                 c.window.show_error("Checkpoint update failed. The previous snapshot is preserved. " + error)
             proceed()
-        c.window.start_job(lambda: self.store.save(task, project), saved)
+        c.window.start_job(lambda: self.store.save(task, project, active=True), saved)
 
     def choose(self):
         self.job(self.store.entries, self.listed)
@@ -106,9 +106,13 @@ class SnapshotControls:
             c.invalidate()
             c.status.setText("Choose sources again. Turn off Temporary to resume a saved read-only objective.")
         elif choice == 3:
-            fresh, project = Objective(c.task.request), c.project
+            previewed = c.task
+            fresh, project = Objective(previewed.request), c.project
 
             def resumed(_):
+                if c.task is not previewed or c.project != project:
+                    c.status.setText("Source selections changed. Preview a new plan before resuming.")
+                    return
                 c.task = fresh
                 c.display()
                 c.controls()

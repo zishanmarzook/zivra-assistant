@@ -37,7 +37,13 @@ class Checkpoints:
                 raise ValueError("Unsupported checkpoint database.")
             yield db
 
-    def save(self, task, project):
+    def recover_interrupted(self):
+        if not self.path.exists():
+            return 0
+        with self.db() as db:
+            return db.execute("UPDATE checkpoint SET state='Interrupted' WHERE state='In progress'").rowcount
+
+    def save(self, task, project, *, active=False):
         if not eligible(task):
             raise PermissionError("Save only non-temporary, read-only objectives without personal memory.")
         data = {"sources": sorted(s.value for s in task.request.sources), "project": project_key(task, project),
@@ -45,8 +51,9 @@ class Checkpoints:
         raw = json.dumps(data, ensure_ascii=False)
         if len(raw.encode()) > 128_000 or SECRET.search(task.request.objective + raw):
             raise ValueError("Snapshot too large or contains a possible credential.")
-        # A durable non-terminal state always denotes a resume point after restart.
-        state = task.status if task.status in ("completed", "failed", "cancelled") else "Incomplete"
+        state = task.status
+        if state not in ("completed", "failed", "cancelled"):
+            state = "In progress" if active else "Previewed"
         with self.db() as db:
             if not db.execute("SELECT 1 FROM checkpoint WHERE id=?", (task.id,)).fetchone():
                 if db.execute("SELECT count(*) FROM checkpoint").fetchone()[0] >= 20:

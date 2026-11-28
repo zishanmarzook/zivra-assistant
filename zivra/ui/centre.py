@@ -149,7 +149,7 @@ class CommandCentre(QWidget):
             return
         self.busy = True
         self.controls()
-        self.advance()
+        self.snapshots.after_step(self.advance)
 
     def retry_read(self):
         try:
@@ -192,6 +192,8 @@ class CommandCentre(QWidget):
     def returned(self, _, error):
         if error:
             self.task.fail(error)
+        elif self.task.status == "ready" and self.task.cancelled.is_set():
+            self.task.fail("Objective cancelled before the next step.")
         self.snapshots.after_step(self.after_snapshot)
 
     def after_snapshot(self):
