@@ -24,6 +24,7 @@ class Ollama(ChatProvider):
         self.available = []
         self.vision_model = None
         self.metadata = {}
+        self.capabilities = ()
         self.metrics = {}
 
     def discover(self):
@@ -35,6 +36,7 @@ class Ollama(ChatProvider):
         if model not in self.available:
             raise ValueError("Refresh local models before checking vision support.")
         self.vision_model = None
+        self.capabilities = ()
         self.inspecting = model
         self._start("show", {"model":model}, 8)
 
@@ -154,8 +156,9 @@ class Ollama(ChatProvider):
                     if not isinstance(data, dict) or data.get("remote_model") or data.get("remote_host"):
                         raise ValueError
                     caps = data.get("capabilities", [])
-                    if not isinstance(caps, list):
+                    if not isinstance(caps, list) or not all(isinstance(c, str) for c in caps):
                         raise ValueError
+                    self.capabilities = tuple(caps)
                     if "vision" in caps:
                         self.vision_model = self.inspecting
                 else:

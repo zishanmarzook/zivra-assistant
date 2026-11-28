@@ -1,5 +1,6 @@
 """Sequential local comparisons with measured provider metrics."""
 import json
+from pathlib import Path
 from time import monotonic
 from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit,
                                QPlainTextEdit, QPushButton, QSpinBox, QVBoxLayout, QWidget)
@@ -10,6 +11,7 @@ from zivra.ai.ollama import Ollama
 class ModelLab(QWidget):
     def __init__(self, parent=None, provider=None):
         super().__init__(parent)
+        self.data_dir = parent.settings.directory if hasattr(parent, "settings") else Path.home()
         self.provider = provider or Ollama(self)
         self.pending = []
         self.mode = ""
@@ -20,6 +22,8 @@ class ModelLab(QWidget):
         row.addWidget(self.first)
         row.addWidget(self.second)
         self.refresh = self.button(row, "Discover local models", self.discover)
+        self.setup = self.button(row, "Setup guide", self.show_setup)
+        self.inspect = self.button(row, "Capabilities", self.inspect_model)
         row = self.row(layout)
         self.template = QComboBox()
         self.template.addItems(["Concise answer","Return JSON","Explain code"])
@@ -74,6 +78,17 @@ class ModelLab(QWidget):
             widget.setEnabled(idle)
         self.run.setEnabled(bool(idle and self.first.currentText() and self.prompt.text().strip()))
         self.stop.setEnabled(not idle)
+        self.setup.setEnabled(idle)
+        self.inspect.setEnabled(bool(idle and self.first.currentText()))
+
+    def show_setup(self):
+        from zivra.ai.setup import report
+        self.output.setPlainText(report(self.data_dir))
+
+    def inspect_model(self):
+        self.mode = "inspect"
+        self.controls()
+        self.provider.inspect_vision(self.first.currentText())
 
     def discover(self):
         self.mode = "discover"
@@ -141,8 +156,12 @@ class ModelLab(QWidget):
                 return
             failures = sum(bool(r["error"]) for r in self.records)
             self.status.setText(f"{len(self.records)} attempts · {failures} errors")
+        elif self.mode == "inspect":
+            self.output.setPlainText(error or f"{self.first.currentText()} · " +
+                                     (", ".join(self.provider.capabilities) or "No capabilities advertised"))
+            self.status.setText(error or "Capability check complete")
         else:
-            self.status.setText(error or f"{self.first.count()} local models")
+            self.status.setText(error or f"Connected · {self.first.count()} local models")
         self.mode = ""
         self.controls()
 
