@@ -13,11 +13,12 @@ from zivra import __version__
 from zivra.core.assistant import Assistant
 from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
+from zivra.ui.knowledge import KnowledgePage
 from zivra.ui.ai_chat import ChatPage
 from zivra.ui.theme import STYLE
 from zivra.ui.workers import Job
 
-PAGES = ("Dashboard", "Commands", "AI Chat", "Voice Assistant", "Applications", "Automation",
+PAGES = ("Dashboard", "Commands", "AI Chat", "Knowledge", "Voice Assistant", "Applications", "Automation",
          "Integrations", "System Monitor", "File Manager", "Plugins", "Settings")
 
 
@@ -66,6 +67,8 @@ class MainWindow(QMainWindow):
         self.build_chat()
         self.ai = ChatPage(self)
         self.layouts["AI Chat"].addWidget(self.ai)
+        self.knowledge = KnowledgePage(self)
+        self.layouts["Knowledge"].addWidget(self.knowledge)
         self.build_voice()
         self.build_applications()
         self.build_automation()
