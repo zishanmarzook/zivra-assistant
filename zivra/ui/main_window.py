@@ -4,12 +4,13 @@ from pathlib import Path
 
 from PySide6.QtCore import QThreadPool, QTimer, Qt
 from PySide6.QtGui import QAction, QIcon
-from PySide6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QGridLayout,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QGridLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QMainWindow, QMenu, QMessageBox,
     QPushButton, QStackedWidget, QSystemTrayIcon, QTableWidget, QTableWidgetItem,
     QTextBrowser, QVBoxLayout, QWidget, QHeaderView, QAbstractItemView)
 
 from zivra import __version__
+from zivra.integrations.catalog import INTEGRATIONS, availability
 from zivra.core.assistant import Assistant
 from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
@@ -241,15 +242,30 @@ class MainWindow(QMainWindow):
 
     def build_integrations(self):
         column = self.layouts["Integrations"]
-        for name, status, command in (
-            ("Spotify", "Shortcut and Windows media keys only. No OAuth or playback data connection.", "open spotify"),
-            ("iPhone / Phone Link", "Opens Windows Phone Link. Pair there; ZIVRA has no phone data access.", "open phone link"),
-            ("Instagram", "Browser shortcut only. No messages connected. Official messaging needs account eligibility and Meta permissions.", "open instagram"),
-            ("GhostLink", "Backend absent from supplied ZIP. Configure its executable alias in Applications. No paired devices or transfers.", "open ghostlink"),
-        ):
-            self.text(column, f"{name.upper()} / NOT CONNECTED\n{status}")
-            self.button(column, f"Launch {name}", lambda checked=False, c=command: self.submit(c))
+        self.integrations = QComboBox()
+        self.integrations.addItems([binding.name for binding in INTEGRATIONS])
+        column.addWidget(self.integrations)
+        self.integration_detail = self.text(column, "")
+        self.integration_action = self.button(column, "Open", self.open_integration)
+        self.integrations.currentIndexChanged.connect(self.integration_status)
+        self.navigation.currentTextChanged.connect(lambda name: self.integration_status() if name == "Integrations" else None)
+        self.integration_status()
         column.addStretch()
+
+    def integration_status(self):
+        binding = INTEGRATIONS[self.integrations.currentIndex()]
+        state = availability(binding, windows=IS_WINDOWS, launcher="applications" in self.assistant.plugins.plugins)
+        self.integration_detail.setText(f"{state}\n\nRequirements · {binding.requirements}\n"
+                        f"Authentication · {binding.authentication}\nCapability · {binding.capability}\nAdapter v{binding.version}")
+        self.integration_action.setText(binding.operation)
+        self.integration_action.setEnabled(bool(binding.page) or (IS_WINDOWS and "applications" in self.assistant.plugins.plugins))
+
+    def open_integration(self):
+        binding = INTEGRATIONS[self.integrations.currentIndex()]
+        if binding.page:
+            self.navigation.setCurrentRow(PAGES.index(binding.page))
+        else:
+            self.submit(binding.command)
 
     def build_monitor(self):
         column = self.layouts["System Monitor"]
