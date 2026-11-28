@@ -76,11 +76,23 @@ def memory(ctx, query, check):
     return "\n".join(f"{r.title}: {r.body[:400]}" for _, r in rows[:4]) or "No matching approved memories."
 
 
+def open_tasks(ctx, query, check):
+    from zivra.productivity.tasks import Tasks
+    rows = Tasks(ctx.directory).rows(query)
+    return "\n".join(row[2] for row in rows if not row[-1])[:4000] or "No open tasks."
+
+
+def inventory(ctx, query, check):
+    return "\n".join(name for _, name in Knowledge(ctx.directory).documents()) or "No imported documents."
+
+
 def system(ctx, query, check):
     return ctx.dispatch(Intent("status"))
 
 
 REGISTRY = {tool.name: tool for tool in (
+    LocalTool("tasks.open", "tasks.read", True, 5, open_tasks),
+    LocalTool("knowledge.inventory", "knowledge.read", False, 5, inventory),
     LocalTool("project.inspect", "project.read", True, 12, inspect_project),
     LocalTool("source.read_selected", "source.read", False, 5, read_source),
     LocalTool("files.list_selected", "files.read", True, 5, folder),

@@ -34,3 +34,25 @@ def test_manual_workflow_validation_and_cancellation(tmp_path):
         return "metrics"
     result = store.run(steps, dispatch, cancel)
     assert "metrics" in result and "Stopped before Open tasks" in result
+
+
+def test_schedule_claim_coalesces_offline_period_and_prevents_replay(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from zivra.productivity.routines import Routines
+    store = Routines(tmp_path)
+    store.save("Morning", ["Open tasks"])
+    store.schedule("Morning","Daily","2026-11-01 09:30")
+    now = datetime(2026,11,28,11)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        claims = list(pool.map(store.claim_due, [now, now]))
+    assert sum(x is not None for x in claims) == 1
+    assert store.schedules()[0][3] == "2026-11-29 09:30"
+    store.save("Morning", ["System report"], replace=True)
+    assert store.schedules()[0][-1] == 0
+    store.schedule("Morning","Once","2026-11-27 10:00")
+    claim = store.claim_due(now)
+    with pytest.raises(ValueError):
+        store.set_enabled(claim.schedule, True)
+    assert store.claim_due(now) is None
+    store.remove("Morning")
+    assert store.schedules() == []

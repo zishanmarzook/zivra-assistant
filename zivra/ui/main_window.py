@@ -507,6 +507,7 @@ class MainWindow(QMainWindow):
         self.centre.cancel()
         self.speech.silence()
         self.routines.cancelled.set()
+        self.routines.scheduled_stop.set()
         self.quitting = True
         self.timer.stop()
         if self.jobs:
