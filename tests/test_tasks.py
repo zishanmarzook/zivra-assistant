@@ -17,3 +17,20 @@ def test_subtasks_completion_search_and_due(tmp_path):
     assert store.rows("traversal")[0][-1]
     store.remove(root)
     assert not store.rows()
+
+
+def test_manual_workflow_validation_and_cancellation(tmp_path):
+    from threading import Event
+    from zivra.productivity.routines import Routines
+    store = Routines(tmp_path)
+    steps = ["System report", "Open tasks"]
+    store.save("Morning", steps)
+    assert store.all() == [("Morning", steps)]
+    with pytest.raises(ValueError):
+        store.save("bad", ["shell"])
+    cancel = Event()
+    def dispatch(intent):
+        cancel.set()
+        return "metrics"
+    result = store.run(steps, dispatch, cancel)
+    assert "metrics" in result and "Stopped before Open tasks" in result

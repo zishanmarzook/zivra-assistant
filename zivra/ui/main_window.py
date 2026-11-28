@@ -14,6 +14,7 @@ from zivra.core.assistant import Assistant
 from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
 from zivra.ui.agents import AgentPage
+from zivra.ui.routines import RoutinePanel
 from zivra.ui.tasks import TaskPage
 from zivra.ui.memory import MemoryPage
 from zivra.ui.knowledge import KnowledgePage
@@ -188,9 +189,11 @@ class MainWindow(QMainWindow):
 
     def build_automation(self):
         column = self.layouts["Automation"]
-        self.text(column, "MANUAL WORKFLOW / System report\nPermission: system.read • One read-only step • Stops on failure\nWorkflow editing, scheduling and file organization are planned.")
+        self.text(column, "MANUAL WORKFLOW / System report\nPermission: system.read • One read-only step • Stops on failure\nCreate a local workflow below using read-only report steps.")
         self.button(column, "Run system report", self.workflow)
         self.workflow_log = QTextBrowser()
+        self.routines = RoutinePanel(self)
+        column.addWidget(self.routines)
         column.addWidget(self.workflow_log, 1)
 
     def build_integrations(self):
@@ -487,6 +490,7 @@ class MainWindow(QMainWindow):
     def request_quit(self):
         self.ai.provider.cancel()
         self.agents.cancel()
+        self.routines.cancelled.set()
         self.quitting = True
         self.timer.stop()
         if self.jobs:
