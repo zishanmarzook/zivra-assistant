@@ -28,7 +28,12 @@ class TaskPage(QWidget):
         self.priority.addItems(["Normal", "High", "Low"])
         self.due = QLineEdit(placeholderText="Local due date · YYYY-MM-DD HH:MM")
         self.remind = QCheckBox("Notify when due")
-        for field in (self.category,self.priority,self.due,self.remind):
+        self.repeat = QComboBox()
+        for label, days in (("Once", 0), ("Daily", 1), ("Weekly", 7)):
+            self.repeat.addItem(label, days)
+        self.repeat.setEnabled(False)
+        self.remind.toggled.connect(self.repeat.setEnabled)
+        for field in (self.category,self.priority,self.due,self.remind,self.repeat):
             row.addWidget(field)
         row = QHBoxLayout()
         layout.addLayout(row)
@@ -84,7 +89,8 @@ class TaskPage(QWidget):
         if subtask and not parent:
             return
         args = (self.title.text(), self.category.text(), self.priority.currentText(), self.due.text(),
-                parent[0] if parent else None, self.remind.isChecked())
+                parent[0] if parent else None, self.remind.isChecked(),
+                self.repeat.currentData() if self.remind.isChecked() else 0)
         def added(_):
             self.title.clear()
             self.refresh()

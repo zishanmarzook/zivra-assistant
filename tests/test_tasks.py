@@ -56,3 +56,13 @@ def test_schedule_claim_coalesces_offline_period_and_prevents_replay(tmp_path):
     assert store.claim_due(now) is None
     store.remove("Morning")
     assert store.schedules() == []
+
+
+def test_recurring_reminder_survives_restart_and_coalesces_missed_days(tmp_path):
+    store = Tasks(tmp_path)
+    store.add("Study", due="2026-11-01 09:00", remind=True, repeat_days=7)
+    now = datetime(2026,11,28,12)
+    assert store.due(now) == ["Study"]
+    reopened = Tasks(tmp_path)
+    assert not reopened.due(now)
+    assert reopened.rows()[0][5] == "2026-11-29 09:00"
