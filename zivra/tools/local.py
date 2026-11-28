@@ -16,7 +16,7 @@ from zivra.memory.personal import PersonalMemory
 class Context:
     directory: Path
     dispatch: Callable
-    selection: Path | None = None
+    selection: Path | tuple[Path, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -29,13 +29,19 @@ class LocalTool:
 
 
 def read_source(ctx, query, check):
-    path = ctx.selection
-    if not path or path.is_symlink() or not path.is_file() or path.suffix.lower() not in TEXT:
-        raise ValueError("Select a supported regular source or text file.")
-    with path.open("rb") as stream:
-        raw = stream.read(8193)
-    text = raw[:8192].decode("utf-8-sig", errors="replace")
-    return f"{path.name} (first 8192 bytes)\n{text}"
+    paths = ctx.selection if isinstance(ctx.selection, tuple) else (ctx.selection,)
+    if not 1 <= len(paths) <= 8:
+        raise ValueError("Choose between one and eight source files.")
+    sections = []
+    for path in paths:
+        check()
+        if not path or path.is_symlink() or not path.is_file() or path.suffix.lower() not in TEXT:
+            raise ValueError("Select supported regular source or text files.")
+        with path.open("rb") as stream:
+            raw = stream.read(8192 // len(paths))
+        text = raw.decode("utf-8-sig", errors="replace")
+        sections.append(f"{path.name} (excerpt, {len(raw)} bytes)\n{text}")
+    return "\n\n".join(sections)
 
 
 def folder(ctx, query, check):
@@ -43,10 +49,19 @@ def folder(ctx, query, check):
     if not path or path.is_symlink() or not path.is_dir():
         raise ValueError("Select a directory.")
     result = []
+    sizes = {}
     for item in islice(path.iterdir(), 200):
         check()
         if query.casefold() in item.name.casefold():
             result.append(f"{item.name} · {item.suffix.lower() or 'no extension'}")
+            if not item.is_symlink() and item.is_file():
+                try:
+                    sizes.setdefault(item.stat().st_size, []).append(item.name)
+                except OSError:
+                    continue
+    for size, names in sizes.items():
+        if size and len(names) > 1:
+            result.append(f"Possible duplicates ({size} bytes each, contents unverified): " + ", ".join(names))
     return "\n".join(result) or "No matching entries among the first 200 directory entries."
 
 

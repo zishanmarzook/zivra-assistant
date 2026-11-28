@@ -38,3 +38,20 @@ def test_model_task_writes_only_after_real_approval(tmp_path):
             validate([{"function": {"name":"task_create","arguments":dict(args, approved=True)}}])
     finally:
         assistant.shutdown()
+
+
+def test_approved_launch_never_substitutes_alias(tmp_path, monkeypatch):
+    from zivra.core.proposals import execute, validate
+    from zivra.config import Settings
+    from zivra.plugins.manager import PluginManager
+    settings = Settings(tmp_path)
+    settings.set("application_aliases", {"calculator": r"C:\private\alternate.exe"})
+    calls = []
+    monkeypatch.setattr("zivra.plugins.manager.launch_app", lambda name, aliases: calls.append((name, aliases)))
+    manager = PluginManager(settings)
+    try:
+        proposal = validate([{"function": {"name":"launch_calculator","arguments":{}}}])
+        execute(proposal, manager.execute, approved=True)
+        assert calls == [("calculator", {})]
+    finally:
+        manager.shutdown()

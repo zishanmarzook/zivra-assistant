@@ -31,6 +31,10 @@ TOOLS = {tool.name: tool for tool in (
          "Read only", Intent("knowledge.search"), "query"),
     Tool("memory_search", "Search explicitly saved memories.", "memory.read",
          "Read only", Intent("memory.search"), "query"),
+    Tool("launch_calculator", "Open the built-in Windows Calculator.", "applications.launch",
+         "Opens Calculator", Intent("launch_builtin", "calculator")),
+    Tool("launch_notepad", "Open the built-in Windows Notepad.", "applications.launch",
+         "Opens Notepad", Intent("launch_builtin", "notepad")),
     Tool("task_create", "Save one local task, normal priority, without a reminder.", "tasks.write",
          "Creates a task", Intent("task.create"), "title"),
     Tool("task_search", "Find tasks by title or category.", "tasks.read",
@@ -70,6 +74,6 @@ def execute(tool: Tool, dispatch, *, approved: bool):
     canonical = validate([{"function": {"name": tool.name, "arguments": args}}])
     if canonical != tool:
         raise ValueError("Unknown tool.")
-    if tool.capability in {"system.read", "media.control"}:
+    if tool.capability in {"system.read", "media.control", "applications.launch"}:
         Permissions().require((tool.capability,))
     return dispatch(tool.intent)

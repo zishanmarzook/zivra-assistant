@@ -69,7 +69,7 @@ class AgentPage(QWidget):
         name = self.agent.currentText()
         self.selection = None
         self.choose.setVisible(name in ("Files", "Developer"))
-        self.choose.setText("Choose folder" if name == "Files" else "Choose source file")
+        self.choose.setText("Choose folder" if name == "Files" else "Choose source files")
         self.filter.setVisible(name == "Files")
         self.target.clear()
         self.instructions.setText(AGENTS[name].instruction)
@@ -78,7 +78,14 @@ class AgentPage(QWidget):
         if self.agent.currentText() == "Files":
             path = QFileDialog.getExistingDirectory(self, "Approve this directory for inspection")
         else:
-            path, _ = QFileDialog.getOpenFileName(self, "Approve one source file")
+            paths, _ = QFileDialog.getOpenFileNames(self, "Approve up to eight source files")
+            if 1 <= len(paths) <= 8:
+                self.selection = tuple(Path(p) for p in paths)
+                self.target.setText(f"{len(paths)} selected")
+                self.target.setToolTip("\n".join(paths))
+            elif paths:
+                self.status.setText("Choose at most eight files.")
+            return
         if path:
             self.selection = Path(path)
             self.target.setText(path)
