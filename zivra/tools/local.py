@@ -1,0 +1,97 @@
+"""Finite worker-side tools. Paths originate only from the UI's selection context."""
+from dataclasses import dataclass
+from itertools import islice
+from pathlib import Path
+from threading import Event
+from time import monotonic
+from typing import Callable
+
+from zivra.core.commands import Intent
+from zivra.memory.extraction import TEXT
+from zivra.memory.knowledge import Knowledge
+from zivra.memory.personal import PersonalMemory
+
+
+@dataclass(frozen=True)
+class Context:
+    directory: Path
+    dispatch: Callable
+    selection: Path | None = None
+
+
+@dataclass(frozen=True)
+class LocalTool:
+    name: str
+    capability: str
+    takes_query: bool
+    timeout: float
+    handle: Callable
+
+
+def read_source(ctx, query, check):
+    path = ctx.selection
+    if not path or path.is_symlink() or not path.is_file() or path.suffix.lower() not in TEXT:
+        raise ValueError("Select a supported regular source or text file.")
+    with path.open("rb") as stream:
+        raw = stream.read(8193)
+    text = raw[:8192].decode("utf-8-sig", errors="replace")
+    return f"{path.name} (first 8192 bytes)\n{text}"
+
+
+def folder(ctx, query, check):
+    path = ctx.selection
+    if not path or path.is_symlink() or not path.is_dir():
+        raise ValueError("Select a directory.")
+    result = []
+    for item in islice(path.iterdir(), 200):
+        check()
+        if query.casefold() in item.name.casefold():
+            result.append(f"{item.name} · {item.suffix.lower() or 'no extension'}")
+    return "\n".join(result) or "No matching entries among the first 200 directory entries."
+
+
+def knowledge(ctx, query, check):
+    hits = Knowledge(ctx.directory).ranked(None, query, 4)
+    return "\n\n".join(f"{h.document} [Passage {h.number}]\n{h.text}" for h in hits) or "No matching passages."
+
+
+def memory(ctx, query, check):
+    rows = PersonalMemory(ctx.directory).records(query)
+    return "\n".join(f"{r.title}: {r.body[:400]}" for _, r in rows[:4]) or "No matching approved memories."
+
+
+def system(ctx, query, check):
+    return ctx.dispatch(Intent("status"))
+
+
+REGISTRY = {tool.name: tool for tool in (
+    LocalTool("source.read_selected", "source.read", False, 5, read_source),
+    LocalTool("files.list_selected", "files.read", True, 5, folder),
+    LocalTool("knowledge.search", "knowledge.read", True, 8, knowledge),
+    LocalTool("memory.search", "memory.read", True, 8, memory),
+    LocalTool("system.status", "system.read", False, 8, system),
+)}
+
+
+def run_tool(name: str, args: dict, context: Context, grants: frozenset, cancel: Event):
+    tool = REGISTRY.get(name)
+    if tool is None or tool.capability not in grants:
+        raise PermissionError("Tool outside granted capabilities.")
+    expected = {"query"} if tool.takes_query else set()
+    if type(args) is not dict or set(args) != expected:
+        raise ValueError("Unexpected tool arguments.")
+    query = args.get("query", "")
+    if type(query) is not str or len(query) > 512:
+        raise ValueError("Invalid tool query.")
+    deadline = monotonic() + tool.timeout
+
+    def check():
+        if cancel.is_set():
+            raise InterruptedError("Task cancelled.")
+        if monotonic() >= deadline:
+            raise TimeoutError("Tool exceeded its time budget.")
+
+    check()
+    result = tool.handle(context, query, check)
+    check()
+    return result
