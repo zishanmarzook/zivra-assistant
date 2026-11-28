@@ -1,0 +1,153 @@
+"""Bounded, read-only source inspection. Repository code and git hooks are never loaded."""
+import ast
+import difflib
+import fnmatch
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import tomllib
+
+from zivra.memory.personal import SECRET
+
+SKIP = {"node_modules", "dist", "build", "vendor", "venv", "env", "coverage", "__pycache__",
+        "credentials", "secrets", "private", "target", "site-packages"}
+SOURCE = {".py": "Python", ".js": "JavaScript", ".mjs": "JavaScript", ".jsx": "JavaScript"}
+MANIFESTS = {"pyproject.toml", "package.json", "requirements.txt", "readme.md", "readme.txt"}
+
+
+def _linked(path):
+    info = path.lstat()
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 0x400)
+
+
+def _rules(directory, root):
+    """Negations never reopen exclusions. Unsupported patterns stop collection."""
+    path = directory / ".gitignore"
+    if not path.exists() and not path.is_symlink():
+        return []
+    if _linked(path) or not path.is_file() or path.stat().st_size > 16384:
+        raise ValueError("Unsupported .gitignore. Use explicit source-file selection.")
+    result = []
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        pattern = line.rstrip()
+        if not pattern or pattern.startswith(("#", "!")):
+            continue
+        if any(c in pattern for c in ("\\", "[", "]")):
+            raise ValueError("Complex .gitignore pattern. Use explicit source-file selection.")
+        anchored = pattern.startswith("/") or "/" in pattern.rstrip("/")
+        pattern = pattern.strip("/").casefold()
+        # Match zero intermediate directories as well as one or more.
+        variants = {pattern}
+        while any("**/" in v for v in variants):
+            if len(variants) > 32:
+                raise ValueError("Complex ignore rule.")
+            variants = {alt for v in variants for alt in
+                        ((v.replace("**/", "", 1), v.replace("**/", "*/", 1)) if "**/" in v else (v,))}
+        result.extend((directory, anchored, p) for p in variants)
+    return result
+
+
+def _text(path, root):
+    if _linked(path) or not path.resolve(strict=True).is_relative_to(root):
+        raise ValueError("Project path left the selection.")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 32768:
+            return ""
+        raw = stream.read(32769)
+        if len(raw) > 32768 or b"\0" in raw:
+            return ""
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeError:
+            return ""
+        return "" if SECRET.search(text) else text
+
+
+def inspect(ctx, query, check):
+    path = ctx.selection
+    if not isinstance(path, Path) or _linked(path) or not path.is_dir():
+        raise ValueError("Select a local project directory.")
+    root = path.resolve(strict=True)
+    pending = [(root, [])]
+    report, patch = [], ""
+    entries = files = 0
+    counts = {}
+    terms = re.findall(r"\w{3,}", query.casefold())[:16]
+    while pending and entries < 600 and files < 48:
+        directory, inherited = pending.pop()
+        check()
+        if _linked(directory) or not directory.resolve(strict=True).is_relative_to(root):
+            continue
+        rules = inherited + _rules(directory, root)
+        with os.scandir(directory) as children:
+            for child in children:
+                check()
+                entries += 1
+                if entries > 600 or files >= 48:
+                    break
+                item = Path(child.path)
+                name = item.name.casefold()
+                if (name.startswith(".") or name in SKIP or
+                        re.search("secret|credential|password|private.?key|api.?key|token", name) or _linked(item)):
+                    continue
+                if any(fnmatch.fnmatchcase(item.relative_to(base).as_posix().casefold() if anchored else name, pattern)
+                       for base, anchored, pattern in rules):
+                    continue
+                relative = item.relative_to(root).as_posix()
+                if child.is_dir(follow_symlinks=False):
+                    if len(item.relative_to(root).parts) < 6:
+                        pending.append((item, rules))
+                    continue
+                language = SOURCE.get(item.suffix.casefold())
+                if not language and name not in MANIFESTS:
+                    continue
+                text = _text(item, root)
+                if not text:
+                    continue
+                files += 1
+                kind = language or "Project metadata"
+                counts[kind] = counts.get(kind, 0) + 1
+                detail = []
+                if language == "Python":
+                    try:
+                        tree = ast.parse(text)
+                        detail.extend(f"{n.name}@{n.lineno}" for n in tree.body if isinstance(
+                            n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))
+                        bare = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.ExceptHandler) and n.type is None]
+                        if bare:
+                            detail.append(f"Review bare except at {bare[:5]}")
+                        clean = re.sub(r"[ \t]+(?=\r?$)", "", text, flags=re.M)
+                        if not patch and text != clean and ast.dump(tree) == ast.dump(ast.parse(clean)):
+                            patch = "".join(difflib.unified_diff(text.splitlines(True), clean.splitlines(True),
+                                                f"a/{relative}", f"b/{relative}", n=1))[:2400]
+                    except (SyntaxError, RecursionError, ValueError):
+                        detail.append("Python syntax could not be parsed")
+                elif language:
+                    detail.extend(re.findall(r"\b(?:function|class)\s+([\w$]+)", text)[:12])
+                elif name.startswith("readme"):
+                    detail.append(text.strip()[:320])
+                else:
+                    try:
+                        if name == "package.json":
+                            deps = list(json.loads(text).get("dependencies", {}).keys())
+                        elif name == "pyproject.toml":
+                            deps = tomllib.loads(text).get("project", {}).get("dependencies", [])
+                        else:
+                            deps = text.splitlines()
+                        detail.append("Dependencies: " + ", ".join(re.findall(r"^[\w@./-]+", str(d))[0]
+                                      for d in deps[:24] if re.match(r"^[\w@./-]+", str(d))))
+                    except (ValueError, TypeError, AttributeError, RecursionError):
+                        detail.append("Manifest could not be parsed")
+                for number, line in enumerate(text.splitlines(), 1):
+                    if any(t in line.casefold() for t in terms):
+                        detail.append(f"Match L{number}: {line.strip()[:120]}")
+                        break
+                report.append(f"{relative} ({kind}, {len(text.splitlines())} lines) " + " · ".join(detail)[:500])
+    header = f"Inspected {files} files within traversal limits. " + ", ".join(f"{k}: {v}" for k,v in counts.items())
+    if pending or entries >= 600 or files >= 48:
+        header += " Partial inventory (limit reached)."
+    return header + "\n" + "\n".join(report) + ("\n\nProposed whitespace diff (preview only)\n" + patch if patch else "")

@@ -7,6 +7,7 @@ from time import monotonic
 from typing import Callable
 
 from zivra.core.commands import Intent
+from zivra.tools.project import inspect as inspect_project
 from zivra.memory.extraction import TEXT
 from zivra.memory.knowledge import Knowledge
 from zivra.memory.personal import PersonalMemory
@@ -80,6 +81,7 @@ def system(ctx, query, check):
 
 
 REGISTRY = {tool.name: tool for tool in (
+    LocalTool("project.inspect", "project.read", True, 12, inspect_project),
     LocalTool("source.read_selected", "source.read", False, 5, read_source),
     LocalTool("files.list_selected", "files.read", True, 5, folder),
     LocalTool("knowledge.search", "knowledge.read", True, 8, knowledge),
