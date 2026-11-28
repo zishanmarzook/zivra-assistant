@@ -7,6 +7,7 @@ from time import monotonic
 from uuid import uuid4
 
 from zivra.ai.conversation import messages
+from zivra.ai.review import review
 from zivra.productivity.routines import Routines, validate as validate_routine
 from zivra.core.proposals import TOOLS, execute, validate
 from zivra.tools.local import Context, REGISTRY, run_tool
@@ -153,14 +154,7 @@ class Objective:
             if self.status != "running" or step != self.next_step:
                 raise RuntimeError("Unexpected step completion.")
             if step.kind == "model" and self.evidence:
-                cited = {int(n) for n in re.findall(r"\[E([0-9]{1,6})\]", content)}
-                unknown = sorted(cited - set(range(1, len(self.evidence)+1)))
-                if unknown:
-                    self.citation_review = "Unknown evidence references: " + ", ".join(f"E{n}" for n in unknown)
-                elif not cited:
-                    self.citation_review = "No evidence IDs cited. Check the answer against the collected sources."
-                else:
-                    self.citation_review = "Cited evidence IDs exist. Factual support requires inspection."
+                self.citation_review = review(content, self.evidence)
             self.evidence.append(Evidence(step, content))
             self.events.append(Operation(monotonic()-self.started, step.name, "completed"))
             self.cursor += 1

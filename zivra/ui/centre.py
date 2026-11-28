@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLin
 from zivra.ai.ollama import Ollama
 from zivra.ai.orchestration import Objective, Request, Source, suggested_sources
 from zivra.tools.local import Context
+from zivra.ui.checkpoints import SnapshotControls
 
 
 class CommandCentre(QWidget):
@@ -56,6 +57,7 @@ class CommandCentre(QWidget):
         self.run = self.button(row, "Run plan", self.start)
         self.retry = self.button(row, "Retry failed read", self.retry_read)
         self.stop = self.button(row, "Cancel", self.cancel)
+        self.snapshots = SnapshotControls(self, options)
         self.status = QLabel("Choose the sources this objective may read.")
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
@@ -103,7 +105,8 @@ class CommandCentre(QWidget):
         self.controls()
 
     def controls(self):
-        idle = not self.busy
+        self.snapshots.controls()
+        idle = not self.busy and not self.snapshots.writing
         for widget in (self.goal, self.preview, self.temporary, self.model, self.choose, *self.sources.values()):
             widget.setEnabled(idle)
         self.sources[Source.MEMORY].setEnabled(idle and not self.temporary.isChecked())
@@ -189,6 +192,9 @@ class CommandCentre(QWidget):
     def returned(self, _, error):
         if error:
             self.task.fail(error)
+        self.snapshots.after_step(self.after_snapshot)
+
+    def after_snapshot(self):
         self.display()
         if self.task.status == "ready" and not self.task.cancelled.is_set():
             self.advance()

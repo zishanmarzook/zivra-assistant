@@ -34,7 +34,16 @@ def main(argv=None):
     if not instance.acquire(lambda: window.restore() if window else None):
         return 2 if args.smoke_test else 0
     try:
+        from sqlite3 import DatabaseError
+        from zivra.productivity.routines import Routines
+        try:
+            interrupted = Routines(settings.directory).recover_interrupted()
+            notice = f"{interrupted} interrupted workflow(s). Review Automation → Run history." if interrupted else ""
+        except (DatabaseError, ValueError) as error:
+            notice = f"Workflow recovery unavailable: {error}"
         window = MainWindow(settings)
+        if notice:
+            window.statusBar().showMessage(notice)
         window.show()
         if args.smoke_test:
             # Check real worker results, not just whether a window was constructed.

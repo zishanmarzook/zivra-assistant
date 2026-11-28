@@ -166,6 +166,13 @@ class Routines:
             run = self._start(db, name, frequency, now)
             return Occurrence(identifier, run, name, tuple(steps))
 
+    def recover_interrupted(self):
+        """Called once after acquiring exclusive desktop ownership, before starting workers."""
+        if not self.path.exists():
+            return 0
+        with self.database() as db:
+            return db.execute("UPDATE run SET status='Interrupted' WHERE status IN ('Started','Running')").rowcount
+
     def history(self):
         with self.database() as db:
             return db.execute("SELECT name,trigger,started,status FROM run ORDER BY id DESC LIMIT 50").fetchall()
@@ -174,7 +181,15 @@ class Routines:
             raise_on_failure=False, deadline=None):
         actions = validate(steps)
         with self.database() as db:
-            identifier = occurrence.run if occurrence else self._start(db, name, "Manual", datetime.now())
+            if occurrence:
+                identifier = occurrence.run
+                if tuple(steps) != occurrence.steps or not db.execute(
+                    "UPDATE run SET status='Running' WHERE id=? AND name=? AND status='Started'",
+                    (identifier, occurrence.name),
+                ).rowcount:
+                    raise ValueError("Occurrence changed or already consumed.")
+            else:
+                identifier = self._start(db, name, "Manual", datetime.now())
         deadline = min(monotonic() + 30, deadline) if deadline is not None else monotonic() + 30
         results = []
         status = "Completed"
