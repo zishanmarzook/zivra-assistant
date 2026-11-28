@@ -39,7 +39,7 @@ def test_existing_fts_migration(tmp_path):
 
 def test_docx_bounded_xml_and_pdf_text(tmp_path):
     from zipfile import ZipFile
-    from PySide6.QtGui import QPainter, QPdfWriter
+    from pathlib import Path
     from PySide6.QtWidgets import QApplication
     import pytest
     app = QApplication.instance() or QApplication([])
@@ -54,12 +54,8 @@ def test_docx_bounded_xml_and_pdf_text(tmp_path):
     with pytest.raises(ValueError):
         store.import_file(docx, doc)
     assert store.search(doc, "geometry")
-    pdf = tmp_path / "example.pdf"
-    writer = QPdfWriter(str(pdf))
-    painter = QPainter(writer)
-    painter.drawText(200, 300, "Geometry with triangles")
-    painter.end()
-    del writer
+    # Identical text layer on Linux and Windows, independent of installed GUI fonts.
+    pdf = Path(__file__).parent / "fixtures" / "geometry.pdf"
     assert store.search(store.import_file(pdf), "triangles")
 
 

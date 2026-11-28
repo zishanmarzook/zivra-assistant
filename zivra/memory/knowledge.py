@@ -50,7 +50,7 @@ class Knowledge:
         if len(content) > 512 * 1024:
             raise ValueError("Extracted text exceeds limit.")
         if not content.strip() or "\x00" in content:
-            raise ValueError("Choose a non-empty UTF-8 text file.")
+            raise ValueError("No readable text was extracted, or the document contains binary data.")
         digest = sha256(raw).hexdigest()
         with self.database() as db:
             if replace_id is not None:
