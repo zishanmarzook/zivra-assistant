@@ -1,5 +1,7 @@
 # Architecture
 
+For the current memory, embedding, agent, workflow and observability architecture, see [the engineering guide](ENGINEERING-GUIDE.md#phase-2-implementation).
+
 `python -m zivra` loads Settings, the per-user instance guard, then the Qt window.
 The UI owns a bounded QThreadPool and a 2-second metrics timer. Worker results
 return through Qt signals; widgets are only updated on the main thread. Shutdown

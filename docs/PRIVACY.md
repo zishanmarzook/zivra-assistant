@@ -1,6 +1,6 @@
 # Privacy and local data
 
-Chat sessions, model choices and generation settings live in process memory. Exiting ZIVRA drops them. Closing to tray keeps the process alive. Copy answer places the answer on the OS clipboard, which can have its own history or sync settings.
+Temporary chat sessions, model choices and generation settings live in process memory. Explicitly saved checkpoints are described below. Exiting ZIVRA drops them. Closing to tray keeps the process alive. Copy answer places the answer on the OS clipboard, which can have its own history or sync settings.
 
 Model discovery and generation contact 127.0.0.1:11434 explicitly. The client bypasses proxies, declines redirects and filters remote-backed catalog entries. Your Ollama installation and its configuration must be trusted. Only select local models. Imported excerpts accompany questions in document chats. ZIVRA writes no prompt logs. The local provider, OS, crash dumps and backups have separate retention policies.
 
@@ -8,4 +8,14 @@ Model discovery and generation contact 127.0.0.1:11434 explicitly. The client by
 
 **Deletion and backup.** Remove deletes the indexed document and its passages. Previously retrieved excerpts in a chat last until that session is deleted or ZIVRA exits. Settings history controls apply to commands only. For a backup, quit from the tray and copy the data directory. Restore it while ZIVRA is closed using a compatible version. To erase the entire knowledge library, quit and delete knowledge.sqlite3 and its SQLite sidecars if present. SQLite logical deletion does not guarantee forensic erasure.
 
-**Execution.** Commands explicitly entered or recognized in command mode use existing trusted routes. Native tool proposals in ordinary AI chat require both per-send enablement and separate confirmation. Document chats disable tools. Browser and application shortcuts may open programs with their own network access. Voice starts only on explicit activation.
+**Execution.** Commands explicitly submitted, including reviewed transcriptions, use existing trusted routes. Native tool proposals in ordinary AI chat require both per-send enablement and separate confirmation. Document chats disable tools. Browser and application shortcuts may open programs with their own network access. Voice starts only on explicit activation.
+
+## Platform memory and agents
+
+Personal memory starts disabled. Turning it on permits explicit writes in Memory. Propose from chat extracts an editable candidate from the latest user turn. Save reviewed content commits it. Capture chat copies completed question/answer pairs into the editor for review. Open in chat restores a working copy. Later turns are temporary until captured again. Disabling memory pauses access. Reset memory deletes stored records and checkpoints and disables future writes. Close any open chat copies separately. Imported knowledge, tasks, workflows, clipboard contents, exports and external backups have independent lifetimes.
+
+Memory lives in memory.sqlite3 and JSON exports are plaintext. The editor and importer reject common recognizable credential formats, but a free-text checker cannot recognize every password. Review all content before saving. A personal-memory lookup needs enabled memory. A native proposal to read or change data still requires the desktop's approval. Relevant memory enters chat only through an explicit action. Agents can use collected evidence for synthesis only when the report option is selected.
+
+Knowledge schema 2 adds normalized vectors in the local database. Embedding requests send selected chunks or the query to Ollama at 127.0.0.1. Indexing is explicit and incremental. Neither discovery nor embedding installs models. The Developer agent reads capped excerpts from explicitly selected source files. Files inspects direct directory entries. It reports possible duplicates by file size. No source edits or file moves are executed.
+
+Tasks and manual workflows use tasks.sqlite3 and routines.sqlite3. Requested reminders show titles in the status bar and available tray notifications while the application runs. These may be visible to people looking at the device. Delete a task from Tasks or a named workflow from Automation. Quit before backing up or removing database files. Laboratory measurements are session-only and exclude prompt bodies, source excerpts and tool arguments. Agent results and retrieved passages remain visible in the corresponding workspace. Voice recognition now requires explicit submission after transcript review. Reading a chat answer aloud requires enabling speech and pressing Speak.

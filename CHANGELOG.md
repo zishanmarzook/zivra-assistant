@@ -2,6 +2,11 @@
 
 ## Unreleased platform branch
 
+- Add opt-in memory and conversation checkpoints, local task management and manual report workflows.
+- Add local vector search, document parsing, cited cross-document retrieval and bounded agent workspaces.
+- Review native tool arguments before execution and inspect real operational measurements in Laboratory.
+- Preview voice input and support explicitly activated Windows SAPI playback.
+
 - Separate deterministic commands and session-only streaming local chat.
 - Import selected text documents into a searchable SQLite index and ask grounded questions.
 - Review native model proposals for system reports and media control.

@@ -52,7 +52,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(shell)
         layout = QHBoxLayout(shell)
         layout.setContentsMargins(16, 16, 16, 16)
-        self.navigation = QListWidget()
+        self.navigation = QListWidget(objectName="navigation")
         self.navigation.addItems(PAGES)
         layout.addWidget(self.navigation)
         self.pages = QStackedWidget()

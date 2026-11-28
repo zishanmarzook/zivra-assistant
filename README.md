@@ -1,5 +1,7 @@
 # ZIVRA AI
 
+The current platform also includes opt-in personal memory, document embeddings, five bounded local agents, task reminders, manual report workflows, reviewed voice commands and an operational laboratory. [Phase 2 guide, screenshots and evaluation](docs/PHASE-2.md).
+
 A Windows-first personal assistant with two independent entry points. **Commands** routes explicit desktop actions through bundled plugins. **AI Chat** streams responses from a model you select in local Ollama. Use **Knowledge** to import a text document, inspect matching passages and ask the model a question with the retrieved evidence.
 
 ![ZIVRA AI Chat running on Linux, before model discovery](docs/images/local-chat-linux.png)

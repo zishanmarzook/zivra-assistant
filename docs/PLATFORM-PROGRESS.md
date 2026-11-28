@@ -1,5 +1,7 @@
 # Platform branch handoff
 
+Current Phase 2 status, additional features, evaluation results and device checks are in [the developer handoff](PHASE-2.md). The sections below record the first platform milestone.
+
 Base 8858a68. Branch `codex/zivra-ai-platform`. [Draft PR #1](https://github.com/zishanmarzook/zivra-assistant/pull/1).
 
 ## Windows quick start
