@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased platform branch
+
+- Separate deterministic commands and session-only streaming local chat.
+- Import selected text documents into a searchable SQLite index and ask grounded questions.
+- Review native model proposals for system reports and media control.
+- Add loopback HTTP, retrieval and permission regression tests.
+
 ## 0.3.0 — Phase 1 reconstruction
 
 - Preserve supplied V2 sources and test compatibility of original speech phrases.

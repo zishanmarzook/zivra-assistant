@@ -1,8 +1,10 @@
-# ZIVRA
+# ZIVRA AI
 
-ZIVRA 0.3.0 is Phase 1 of the continuing Windows assistant, migrated from the
-user-supplied V2 Python console. It works without an AI model, cloud account,
-API key, Rainmeter, or administrator privileges.
+A Windows-first personal assistant with two independent entry points. **Commands** routes explicit desktop actions through bundled plugins. **AI Chat** streams responses from a model you select in local Ollama. Use **Knowledge** to import a text document, inspect matching passages and ask the model a question with the retrieved evidence.
+
+![ZIVRA AI Chat running on Linux, before model discovery](docs/images/local-chat-linux.png)
+
+The platform branch is under review. For installation, model choice, verification and known limitations, see the [platform handoff](docs/PLATFORM-PROGRESS.md). The [engineering guide](docs/ENGINEERING-GUIDE.md) walks through a request from the desktop to inference or trusted execution. See [privacy and local data](docs/PRIVACY.md) before importing personal documents.
 
 ## Start on Windows 11
 
@@ -77,12 +79,6 @@ list direct dependencies for reference; use the hash-verified lock for setup.
   quit waits for owned work to finish (speech subprocess timeout: 19 seconds).
 - Windows packaging recipe, launch/setup/build scripts, shortcut installation
   script, and CI for tests plus Windows package smoke testing.
-
-Some navigation pages deliberately describe later work: AI Chat currently routes
-local commands, File Manager offers folder shortcuts, Automation runs the single
-read-only workflow, and Integrations contains launch shortcuts with no account
-connections. They do not pretend to implement model conversations, file browsing,
-workflow editing, or connected-service status.
 
 ## Preferences, privacy and compatibility
 

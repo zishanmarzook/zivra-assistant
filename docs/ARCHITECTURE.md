@@ -24,7 +24,17 @@ the plugin has persistent preferences. No filesystem plugin discovery or executi
 of downloaded modules. Future untrusted extensions need a separate process and
 narrow message interface; the current Python allowlist is not a sandbox.
 
-The rule-based provider is the only current command mode. Future local/cloud model
-providers must propose typed intents through the same router and approval layer;
-they must not issue shell strings. No generalized event bus, model inference,
-workflow editor, scheduler, updater or network service runs in Phase 1.
+## Platform branch
+
+```mermaid
+flowchart LR
+    Commands --> Classifier --> Plugins --> OS
+    Knowledge --> Worker --> SQLite
+    SQLite --> Passages --> Context
+    Chat --> Context --> Ollama
+    Ollama -->|stream| Transcript
+    Ollama -->|optional native proposal| Validator
+    Validator --> Review -->|user approves| Plugins
+```
+
+The local inference client shares the Qt event loop using nonblocking network I/O. Each selected-document request includes bounded excerpts as untrusted user data. Tool proposals are disabled in document-grounded chats. In other chats a user can enable proposals for one send. After validation a separate approval is required to execute a bundled intent. See [the source walkthrough](ENGINEERING-GUIDE.md) and [the original decision](decisions/001-local-chat.md).

@@ -185,3 +185,38 @@ def test_unavailable_provider_leaves_commands_independent():
         pump(app, lambda: not page.busy)
         assert "Check that Ollama is running" in page.status.text()
         assert page.refresh.isEnabled() and not page.send.isEnabled()
+
+
+def test_knowledge_page_to_model_and_back_to_commands(setup, tmp_path, monkeypatch):
+    from zivra.config import Settings
+    from zivra.ui.main_window import MainWindow, PAGES
+    from PySide6.QtWidgets import QFileDialog
+    app, fixture_page, requests = setup
+    port = int(fixture_page.provider.base.split(":")[2].split("/")[0])
+    monkeypatch.setattr("zivra.ui.ai_chat.Ollama", lambda parent: Ollama(parent, port=port))
+    window = MainWindow(Settings(tmp_path))
+    try:
+        window.show()
+        window.ai.refresh.click()
+        pump(app, lambda: not window.ai.busy)
+        doc = tmp_path / "timetable.md"
+        doc.write_text("Robotics begins at noon.", encoding="utf-8")
+        monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *args: (str(doc), ""))
+        window.navigation.setCurrentRow(PAGES.index("Knowledge"))
+        pump(app, lambda: window.knowledge.isEnabled())
+        window.knowledge.add.click()
+        pump(app, lambda: window.knowledge.docs.currentText() == doc.name)
+        window.knowledge.query.setText("When is robotics?")
+        window.knowledge.ask.click()
+        pump(app, lambda: bool(window.ai.session.turns))
+        assert window.navigation.currentItem().text() == "AI Chat"
+        assert "Robotics begins at noon" in requests[-1]["messages"][-1]["content"]
+        assert "[Passage 1]" in window.ai.log.toPlainText()
+        window.submit("system status")
+        pump(app, lambda: not window.foreground_busy)
+        assert "RAM:" in window.chat.toPlainText()
+    finally:
+        window.timer.stop()
+        pump(app, lambda: not window.jobs)
+        window.quitting = True
+        window.close()
