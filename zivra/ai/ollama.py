@@ -1,0 +1,118 @@
+"""Ollama loopback client using asynchronous Qt network I/O."""
+import json
+
+from PySide6.QtCore import QTimer, QUrl
+from PySide6.QtNetwork import QNetworkAccessManager, QNetworkProxy, QNetworkReply, QNetworkRequest
+
+from .provider import ChatProvider
+
+
+class Ollama(ChatProvider):
+    def __init__(self, parent=None, *, port=11434):
+        super().__init__(parent)
+        self.base = f"http://127.0.0.1:{port}/api/"
+        self.network = QNetworkAccessManager(self)
+        self.network.setProxy(QNetworkProxy(QNetworkProxy.ProxyType.NoProxy))
+        self.timer = QTimer(self, singleShot=True)
+        self.timer.timeout.connect(lambda: self._abort("Ollama timed out. Retry or increase the timeout."))
+        self.reply = None
+        self.available = []
+
+    def discover(self):
+        self.available = []
+        self._start("tags", None, 5)
+
+    def generate(self, model, messages, temperature, limit, timeout):
+        if model not in self.available:
+            raise ValueError("Refresh and select an installed local model.")
+        if not (0 <= temperature <= 2 and 1 <= limit <= 1024 and 1 <= timeout <= 300):
+            raise ValueError("Invalid generation settings.")
+        self._start("chat", {"model": model, "messages": messages, "stream": True,
+                             "options": {"temperature": temperature, "num_predict": limit,
+                                         "num_ctx": 4096}}, timeout)
+
+    def _start(self, route, payload, timeout):
+        if self.reply is not None:
+            raise RuntimeError("An Ollama request is already active.")
+        request = QNetworkRequest(QUrl(self.base + route))
+        request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
+                             QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
+        request.setRawHeader(b"Content-Type", b"application/json")
+        self.streaming = payload is not None
+        self.buffer = bytearray()
+        self.received = 0
+        self.done = False
+        self.error = ""
+        self.reply = (self.network.post(request, json.dumps(payload).encode()) if self.streaming
+                      else self.network.get(request))
+        self.reply.setReadBufferSize(128 * 1024)
+        self.reply.readyRead.connect(self._read)
+        self.reply.finished.connect(self._finish)
+        self.timer.start(timeout * 1000)
+
+    def cancel(self):
+        self._abort("Request stopped.")
+
+    def _abort(self, reason):
+        if self.reply is not None:
+            self.error = reason
+            self.reply.abort()
+
+    def _read(self):
+        if self.error or self.reply is None:
+            return
+        data = bytes(self.reply.readAll())
+        self.received += len(data)
+        if self.received > 1024 * 1024:
+            self._abort("Provider response exceeded the size limit.")
+            return
+        self.buffer.extend(data)
+        if self.streaming:
+            try:
+                while b"\n" in self.buffer:
+                    line, _, self.buffer = self.buffer.partition(b"\n")
+                    if line.strip():
+                        self._record(line)
+                if len(self.buffer) > 65536:
+                    raise ValueError
+            except (ValueError, TypeError, KeyError, RecursionError):
+                self._abort("Invalid Ollama stream. Refresh models and retry.")
+
+    def _record(self, line):
+        row = json.loads(line)
+        if self.done or not isinstance(row, dict) or type(row.get("done")) is not bool:
+            raise ValueError
+        msg = row["message"]
+        if not isinstance(msg, dict) or not isinstance(msg.get("content"), str):
+            raise ValueError
+        self.done = row["done"]
+        self.delta.emit(msg["content"])
+
+    def _finish(self):
+        self.timer.stop()
+        reply = self.reply
+        error = self.error
+        if not error and (reply.error() != QNetworkReply.NetworkError.NoError or
+                          reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute) != 200):
+            error = "Ollama request failed. Check that Ollama is running and refresh models."
+        if not error:
+            try:
+                if self.streaming:
+                    if self.buffer.strip():
+                        self._record(self.buffer)
+                    if not self.done:
+                        raise ValueError
+                else:
+                    rows = json.loads(self.buffer)["models"]
+                    if not isinstance(rows, list):
+                        raise ValueError
+                    self.available = [r["name"] for r in rows if isinstance(r, dict)
+                                      and isinstance(r.get("name"), str) and r["name"]
+                                      and "cloud" not in r["name"].lower()
+                                      and not r.get("remote_model") and not r.get("remote_host")]
+                    self.models.emit(self.available)
+            except (ValueError, TypeError, KeyError, RecursionError):
+                error = "Incomplete or invalid Ollama response. Refresh models and retry."
+        self.reply = None
+        reply.deleteLater()
+        self.finished.emit(error)

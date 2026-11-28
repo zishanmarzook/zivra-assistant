@@ -13,10 +13,11 @@ from zivra import __version__
 from zivra.core.assistant import Assistant
 from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
+from zivra.ui.ai_chat import ChatPage
 from zivra.ui.theme import STYLE
 from zivra.ui.workers import Job
 
-PAGES = ("Dashboard", "AI Chat", "Voice Assistant", "Applications", "Automation",
+PAGES = ("Dashboard", "Commands", "AI Chat", "Voice Assistant", "Applications", "Automation",
          "Integrations", "System Monitor", "File Manager", "Plugins", "Settings")
 
 
@@ -63,6 +64,8 @@ class MainWindow(QMainWindow):
         self.navigation.setCurrentRow(0)
         self.build_dashboard()
         self.build_chat()
+        self.ai = ChatPage(self)
+        self.layouts["AI Chat"].addWidget(self.ai)
         self.build_voice()
         self.build_applications()
         self.build_automation()
@@ -121,8 +124,8 @@ class MainWindow(QMainWindow):
         column.addWidget(self.recent, 1)
 
     def build_chat(self):
-        column = self.layouts["AI Chat"]
-        self.text(column, "Local rule-based commands. Conversational AI, streaming and model providers are planned. No API key is required.")
+        column = self.layouts["Commands"]
+        self.text(column, "Run a supported command, or open AI Chat to talk with a local model.")
         self.chat = QTextBrowser()
         self.chat.setOpenExternalLinks(False)
         column.addWidget(self.chat, 1)
@@ -470,6 +473,7 @@ class MainWindow(QMainWindow):
         self.refresh_plugins()
 
     def request_quit(self):
+        self.ai.provider.cancel()
         self.quitting = True
         self.timer.stop()
         if self.jobs:
@@ -489,6 +493,7 @@ class MainWindow(QMainWindow):
             event.ignore()
             self.request_quit()
         else:
+            self.ai.provider.cancel()
             self.timer.stop()
             self.assistant.shutdown()
             event.accept()
