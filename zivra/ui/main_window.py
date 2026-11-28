@@ -15,6 +15,7 @@ from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
 from zivra.ui.agents import AgentPage
 from zivra.ui.routines import RoutinePanel
+from zivra.ui.speech import SpeechPanel
 from zivra.ui.tasks import TaskPage
 from zivra.ui.memory import MemoryPage
 from zivra.ui.knowledge import KnowledgePage
@@ -157,12 +158,18 @@ class MainWindow(QMainWindow):
 
     def build_voice(self):
         column = self.layouts["Voice Assistant"]
-        self.text(column, "EXPERIMENTAL / Retained V2 Windows offline speech recognition.\nUses the default Windows microphone and an installed English recognizer. No wake-word monitoring. Voice output and microphone selection are planned for Phase 2.")
+        self.text(column, "EXPERIMENTAL / Retained V2 Windows offline speech recognition.\nUses the default Windows microphone and an installed English recognizer. Review the transcription before submitting a command.")
         self.voice_state = self.text(column, "Microphone off")
         self.listen_button = self.button(column, "Listen once (up to 8 seconds)", self.listen)
         self.listen_button.setEnabled(IS_WINDOWS)
         if not IS_WINDOWS:
             self.text(column, "Speech recognition requires Windows; this Linux environment cannot validate microphone behavior.")
+        self.transcription = QLineEdit(placeholderText="Review or edit the recognized command")
+        self.transcription.setMaxLength(512)
+        column.addWidget(self.transcription)
+        self.button(column, "Submit reviewed command", lambda: self.submit(self.transcription.text().strip()))
+        self.speech = SpeechPanel(self)
+        column.addWidget(self.speech)
         column.addStretch()
 
     def build_applications(self):
@@ -346,7 +353,7 @@ class MainWindow(QMainWindow):
         def recognized(value, error):
             self.voice_state.setText("Microphone off" + (f" • {error}" if error else ""))
             if value:
-                self.submit(value)
+                self.transcription.setText(value)
 
         if not self.foreground(listen_once, recognized):
             self.voice_state.setText("Microphone off • Wait for the current task")
@@ -490,6 +497,7 @@ class MainWindow(QMainWindow):
     def request_quit(self):
         self.ai.provider.cancel()
         self.agents.cancel()
+        self.speech.silence()
         self.routines.cancelled.set()
         self.quitting = True
         self.timer.stop()

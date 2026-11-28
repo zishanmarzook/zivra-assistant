@@ -92,3 +92,15 @@ def test_agent_system_workspace_reports_real_steps(app, tmp_path):
         assert "RAM:" in page.output.toPlainText()
     finally:
         finish(window, app)
+
+
+def test_voice_transcript_requires_submission(app, tmp_path, monkeypatch):
+    window = MainWindow(Settings(tmp_path))
+    try:
+        monkeypatch.setattr("zivra.voice.listen_once", lambda: "system status")
+        window.listen()
+        pump(app, lambda: not window.foreground_busy)
+        assert window.transcription.text() == "system status"
+        assert not window.chat.toPlainText()
+    finally:
+        finish(window, app)
