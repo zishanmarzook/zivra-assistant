@@ -19,7 +19,7 @@ zivra = "zivra.__main__:main"
 include = ["zivra*"]
 
 [tool.setuptools.package-data]
-zivra = ["resources/*"]
+zivra = ["resources/*", "resources/companion/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

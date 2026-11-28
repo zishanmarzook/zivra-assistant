@@ -32,7 +32,7 @@ from zivra.ui.theme import STYLE
 from zivra.ui.workers import Job
 
 PAGES = ("Dashboard", "Commands", "Command Centre", "Search", "Screen", "AI Chat", "Knowledge", "Memory", "Agents", "Tasks", "Voice Assistant", "Applications", "Automation",
-         "Integrations", "System Monitor", "File Manager", "Plugins", "Model Lab", "Laboratory", "Security and privacy", "Settings")
+         "Integrations", "System Monitor", "File Manager", "Plugins", "Model Lab", "Laboratory", "Security and privacy", "Companion", "Settings")
 
 
 class MainWindow(QMainWindow):
@@ -104,6 +104,9 @@ class MainWindow(QMainWindow):
         self.layouts["Model Lab"].addWidget(self.model_lab)
         self.privacy = PrivacyPage(self)
         self.layouts["Security and privacy"].addWidget(self.privacy)
+        from zivra.ui.companion import CompanionPage
+        self.companion = CompanionPage(self)
+        self.layouts["Companion"].addWidget(self.companion)
         self.build_integrations()
         self.build_monitor()
         self.build_files()
@@ -572,6 +575,7 @@ class MainWindow(QMainWindow):
         self.refresh_plugins()
 
     def request_quit(self):
+        self.companion.stop()
         if self.compact:
             self.compact.hide()
         self.ai.provider.cancel()
@@ -601,6 +605,7 @@ class MainWindow(QMainWindow):
             event.ignore()
             self.request_quit()
         else:
+            self.companion.stop()
             self.ai.provider.cancel()
             self.agents.cancel()
             self.centre.cancel()
