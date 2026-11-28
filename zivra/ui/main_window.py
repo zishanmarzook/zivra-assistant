@@ -14,13 +14,14 @@ from zivra.core.assistant import Assistant
 from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
 from zivra.ui.agents import AgentPage
+from zivra.ui.tasks import TaskPage
 from zivra.ui.memory import MemoryPage
 from zivra.ui.knowledge import KnowledgePage
 from zivra.ui.ai_chat import ChatPage
 from zivra.ui.theme import STYLE
 from zivra.ui.workers import Job
 
-PAGES = ("Dashboard", "Commands", "AI Chat", "Knowledge", "Memory", "Agents", "Voice Assistant", "Applications", "Automation",
+PAGES = ("Dashboard", "Commands", "AI Chat", "Knowledge", "Memory", "Agents", "Tasks", "Voice Assistant", "Applications", "Automation",
          "Integrations", "System Monitor", "File Manager", "Plugins", "Settings")
 
 
@@ -75,6 +76,8 @@ class MainWindow(QMainWindow):
         self.layouts["Memory"].addWidget(self.memory)
         self.agents = AgentPage(self)
         self.layouts["Agents"].addWidget(self.agents)
+        self.tasks = TaskPage(self)
+        self.layouts["Tasks"].addWidget(self.tasks)
         self.build_voice()
         self.build_applications()
         self.build_automation()
