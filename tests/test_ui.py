@@ -77,3 +77,18 @@ def test_second_instance_only_restores_window(app, tmp_path):
         pump(app, lambda: bool(restored))
     finally:
         first.close()
+
+
+def test_agent_system_workspace_reports_real_steps(app, tmp_path):
+    window = MainWindow(Settings(tmp_path))
+    try:
+        page = window.agents
+        page.agent.setCurrentText("System")
+        page.request.setText("Inspect system")
+        page.run.click()
+        pump(app, lambda: page.task is None)
+        assert page.status.text() == "Completed"
+        assert "Completed system.status" in page.timeline.toPlainText()
+        assert "RAM:" in page.output.toPlainText()
+    finally:
+        finish(window, app)
