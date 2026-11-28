@@ -34,8 +34,14 @@ def setup():
             self.wfile.write(b'{"models":[{"name":"test"},{"name":"proxy","remote_model":"remote"}]}')
 
         def do_POST(self):
-            assert self.path == "/api/chat"
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if self.path == "/api/show":
+                assert body == {"model":"test"}
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"capabilities":["completion","vision"]}')
+                return
+            assert self.path == "/api/chat"
             requests.append(body)
             self.send_response(200)
             self.end_headers()
@@ -230,3 +236,25 @@ def test_live_probe_drives_transport_without_claiming_live_model(setup):
         response, proposals = probe.chat(messages("system", [], "fixture"))
         assert response["response"] == "open spotify" and not proposals
         assert response["first_text_s"] is not None
+
+
+def test_vision_grant_and_single_generation_slot(setup):
+    import base64
+    app, page, requests = setup
+    provider = page.provider
+    other = Ollama(port=int(provider.base.split(":")[2].split("/")[0]))
+    other.available = ["test"]
+    with pytest.raises(ValueError):
+        provider.analyze_image("test", "Describe", b"sample-image")
+    provider.inspect_vision("test")
+    pump(app, lambda: provider.reply is None)
+    assert provider.vision_model == "test" and not requests
+    provider.analyze_image("test", "Describe", b"sample-image")
+    with pytest.raises(ValueError, match="generation is active"):
+        other.generate("test", [], 0.3, 64, 3)
+    pump(app, lambda: provider.reply is None)
+    assert base64.b64decode(requests[-1]["messages"][-1]["images"][0]) == b"sample-image"
+    assert "tools" not in requests[-1]
+    provider.discover()
+    pump(app, lambda: provider.reply is None)
+    assert provider.vision_model is None

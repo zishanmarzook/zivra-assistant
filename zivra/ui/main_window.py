@@ -13,6 +13,7 @@ from zivra import __version__
 from zivra.core.assistant import Assistant
 from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
+from zivra.ui.screen import ScreenPage
 from zivra.ui.search import SearchPage
 from zivra.ui.centre import CommandCentre
 from zivra.ui.agents import AgentPage
@@ -26,7 +27,7 @@ from zivra.ui.ai_chat import ChatPage
 from zivra.ui.theme import STYLE
 from zivra.ui.workers import Job
 
-PAGES = ("Dashboard", "Commands", "Command Centre", "Search", "AI Chat", "Knowledge", "Memory", "Agents", "Tasks", "Voice Assistant", "Applications", "Automation",
+PAGES = ("Dashboard", "Commands", "Command Centre", "Search", "Screen", "AI Chat", "Knowledge", "Memory", "Agents", "Tasks", "Voice Assistant", "Applications", "Automation",
          "Integrations", "System Monitor", "File Manager", "Plugins", "Laboratory", "Settings")
 
 
@@ -79,6 +80,8 @@ class MainWindow(QMainWindow):
         self.layouts["AI Chat"].addWidget(self.ai)
         self.centre = CommandCentre(self)
         self.layouts["Command Centre"].addWidget(self.centre)
+        self.screen_page = ScreenPage(self)
+        self.layouts["Screen"].addWidget(self.screen_page)
         self.knowledge = KnowledgePage(self)
         self.layouts["Knowledge"].addWidget(self.knowledge)
         self.memory = MemoryPage(self)
@@ -508,6 +511,7 @@ class MainWindow(QMainWindow):
         self.ai.provider.cancel()
         self.agents.cancel()
         self.centre.cancel()
+        self.screen_page.clear()
         self.speech.silence()
         self.routines.cancelled.set()
         self.routines.scheduled_stop.set()

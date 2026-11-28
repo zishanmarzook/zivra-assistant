@@ -150,3 +150,20 @@ def test_command_centre_reviewed_sources_and_rejection(app, tmp_path, monkeypatc
         assert not Tasks(tmp_path).rows()
     finally:
         finish(window, app)
+
+
+def test_screen_preview_discards_on_navigation_without_sending(app, tmp_path):
+    from PySide6.QtGui import QPixmap
+    window = MainWindow(Settings(tmp_path))
+    try:
+        window.show()
+        window.navigation.setCurrentRow(PAGES.index("Screen"))
+        page = window.screen_page
+        pixmap = QPixmap(100, 80)
+        pixmap.fill()
+        page.set_image(pixmap)
+        assert page.jpeg and not page.ask.isEnabled() and page.provider.reply is None
+        window.navigation.setCurrentRow(0)
+        assert not page.jpeg and not page.delay.isActive()
+    finally:
+        finish(window, app)
