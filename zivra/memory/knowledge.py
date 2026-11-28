@@ -15,6 +15,7 @@ class Hit:
     number: int
     text: str
     score: float
+    identifier: int
 
 
 class Knowledge:
@@ -133,5 +134,5 @@ class Knowledge:
             for (identifier, number), score in sorted(scores.items(), key=lambda row: -row[1])[:limit]:
                 name, text = db.execute("""SELECT d.name,p.text FROM passage p JOIN document d ON d.id=p.doc
                                         WHERE p.doc=? AND p.number=?""", (identifier, number)).fetchone()
-                hits.append(Hit(name, number, text, score))
+                hits.append(Hit(name, number, text, score, identifier))
             return hits

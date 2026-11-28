@@ -13,6 +13,7 @@ class KnowledgePage(QWidget):
         super().__init__(window)
         self.window = window
         self.store = Knowledge(window.settings.directory)
+        self.search_target = None
         self.loaded = False
         layout = QVBoxLayout(self)
         self.docs = QComboBox()
@@ -62,7 +63,10 @@ class KnowledgePage(QWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
-        if not self.loaded:
+        if self.search_target is not None:
+            self.refresh(self.search_target)
+            self.search_target = None
+        elif not self.loaded:
             self.loaded = True
             self.refresh()
 

@@ -13,6 +13,7 @@ from zivra import __version__
 from zivra.core.assistant import Assistant
 from zivra.system.performance import Performance
 from zivra.system.windows import IS_WINDOWS, Startup
+from zivra.ui.search import SearchPage
 from zivra.ui.centre import CommandCentre
 from zivra.ui.agents import AgentPage
 from zivra.ui.routines import RoutinePanel
@@ -25,7 +26,7 @@ from zivra.ui.ai_chat import ChatPage
 from zivra.ui.theme import STYLE
 from zivra.ui.workers import Job
 
-PAGES = ("Dashboard", "Commands", "Command Centre", "AI Chat", "Knowledge", "Memory", "Agents", "Tasks", "Voice Assistant", "Applications", "Automation",
+PAGES = ("Dashboard", "Commands", "Command Centre", "Search", "AI Chat", "Knowledge", "Memory", "Agents", "Tasks", "Voice Assistant", "Applications", "Automation",
          "Integrations", "System Monitor", "File Manager", "Plugins", "Laboratory", "Settings")
 
 
@@ -89,6 +90,8 @@ class MainWindow(QMainWindow):
         self.build_voice()
         self.build_applications()
         self.build_automation()
+        self.search_page = SearchPage(self)
+        self.layouts["Search"].addWidget(self.search_page)
         self.build_integrations()
         self.build_monitor()
         self.build_files()

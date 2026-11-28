@@ -11,6 +11,7 @@ class TaskPage(QWidget):
         self.window = window
         self.store = Tasks(window.settings.directory)
         self.rows = []
+        self.search_target = None
         layout = QVBoxLayout(self)
         self.search = QLineEdit(placeholderText="Search tasks and categories · Enter to filter")
         layout.addWidget(self.search)
@@ -66,6 +67,9 @@ class TaskPage(QWidget):
             self.list.clear()
             for _, parent, title, category, priority, due, done in rows:
                 self.list.addItem(f"{'    ↳ ' if parent else ''}{title}   ·   {priority}   {category}   {due}   {'Completed' if done else 'Open'}")
+            if self.search_target is not None:
+                self.list.setCurrentRow(next((i for i,r in enumerate(rows) if r[0] == self.search_target), -1))
+                self.search_target = None
             self.status.setText(f"{len(rows)} matching tasks")
         self.work(lambda: self.store.rows(query), show)
 

@@ -65,6 +65,8 @@ class RoutinePanel(QWidget):
         self.button(row, "Run history", self.history)
         self.scheduled_cancel = self.button(row, "Stop active run", self.scheduled_stop.set)
         self.scheduled_cancel.setEnabled(False)
+        self.tabs = tabs
+        self.search_target = None
         self.loaded = False
         self.timer = QTimer(self, interval=60000)
         self.timer.timeout.connect(self.tick)
@@ -85,7 +87,7 @@ class RoutinePanel(QWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
-        if not self.loaded:
+        if self.search_target is not None or not self.loaded:
             self.loaded = True
             self.refresh()
 
@@ -115,6 +117,11 @@ class RoutinePanel(QWidget):
             for name, steps in workflows:
                 self.saved.addItem(name, steps)
                 self.workflow.addItem(name)
+            if self.search_target is not None:
+                self.tabs.setCurrentIndex(0)
+                self.saved.setCurrentIndex(self.saved.findText(self.search_target))
+                self.load()
+                self.search_target = None
             self.schedules.clear()
             for identifier,name,frequency,due,enabled in schedules:
                 self.schedules.addItem(f"{name} · {frequency} · {due} · {'Enabled' if enabled else 'Disabled'}",

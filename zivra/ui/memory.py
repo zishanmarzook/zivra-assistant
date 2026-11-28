@@ -17,6 +17,7 @@ class MemoryPage(QWidget):
         self.window = window
         self.store = PersonalMemory(window.settings.directory)
         self.rows = []
+        self.search_target = None
         self.edit_id = None
         layout = QVBoxLayout(self)
         self.enabled = QCheckBox("Enable personal memory on this device")
@@ -83,6 +84,9 @@ class MemoryPage(QWidget):
         for _, record in rows:
             self.list.addItem(f"{record.category} · {record.title}")
         self.clear()
+        if self.search_target is not None:
+            self.list.setCurrentRow(next((i for i,r in enumerate(rows) if r[0] == self.search_target), -1))
+            self.search_target = None
 
     def clear(self):
         self.list.setCurrentRow(-1)
