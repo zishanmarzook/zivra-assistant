@@ -38,3 +38,14 @@ def test_checkpoint_import_atomic_and_credentials(tmp_path):
     assert not store.records()
     store.save([chat])
     assert PersonalMemory(tmp_path).records()[0][1] == chat
+
+
+def test_empty_archive_round_trip_and_database_export_protection(tmp_path):
+    store = PersonalMemory(tmp_path)
+    store.enable(True)
+    path = tmp_path / "empty.json"
+    store.export_data(path)
+    store.import_data(path)
+    with pytest.raises(ValueError):
+        store.export_data(store.path)
+    assert store.state() and not store.records()

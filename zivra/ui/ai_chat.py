@@ -173,7 +173,7 @@ class ChatPage(QWidget):
             self.busy = False
             self.controls()
             self.status.setText(f"Tool {tool.name} · " + (f"Failed: {error}" if error else str(value)))
-        self.run_job(lambda: execute(tool, self.dispatch, approved=approved), completed)
+        self.run_job(lambda: execute(tool, self.dispatch, approved=approved, started=started), completed)
 
     def render(self):
         self.forget_proposal()

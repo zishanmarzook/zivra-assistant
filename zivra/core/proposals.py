@@ -1,5 +1,6 @@
 """Finite native tool schemas. The model can name a proposal but cannot approve it."""
 from dataclasses import dataclass, replace
+from time import monotonic
 
 from .commands import Intent
 from .permissions import Permissions
@@ -14,6 +15,7 @@ class Tool:
     intent: Intent
 
     parameter: str = ""
+    timeout: float = 10
 
     def schema(self):
         params = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -54,6 +56,12 @@ def validate(calls) -> Tool:
         raise ValueError("Invalid tool arguments.")
     if set(fn) - {"name", "arguments", "index"} or set(calls[0]) - {"function", "type", "id"}:
         raise ValueError("Unexpected tool fields.")
+    if calls[0].get("type", "function") != "function":
+        raise ValueError("Invalid tool call type.")
+    if "id" in calls[0] and (not isinstance(calls[0]["id"], str) or len(calls[0]["id"]) > 128):
+        raise ValueError("Invalid tool call identifier.")
+    if "index" in fn and (type(fn["index"]) is not int or fn["index"] != 0):
+        raise ValueError("Unexpected tool call index.")
     if fn["name"] not in TOOLS:
         raise ValueError("Unknown tool.")
     tool = TOOLS[fn["name"]]
@@ -68,7 +76,7 @@ def validate(calls) -> Tool:
     return tool
 
 
-def execute(tool: Tool, dispatch, *, approved: bool):
+def execute(tool: Tool, dispatch, *, approved: bool, started: float | None = None):
     Permissions.confirm(approved)
     args = {tool.parameter: tool.intent.detail} if tool.parameter else {}
     canonical = validate([{"function": {"name": tool.name, "arguments": args}}])
@@ -76,4 +84,10 @@ def execute(tool: Tool, dispatch, *, approved: bool):
         raise ValueError("Unknown tool.")
     if tool.capability in {"system.read", "media.control", "applications.launch"}:
         Permissions().require((tool.capability,))
-    return dispatch(tool.intent)
+    deadline = (monotonic() if started is None else started) + tool.timeout
+    if monotonic() >= deadline:
+        raise TimeoutError("Approval expired before dispatch. Request the action again.")
+    result = dispatch(tool.intent)
+    if monotonic() >= deadline:
+        return f"Completed after the time budget. Result: {result}"
+    return result

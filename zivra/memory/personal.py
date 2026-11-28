@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from tempfile import NamedTemporaryFile
 
 CATEGORIES = ("Preference", "Fact", "Project", "Learning objective", "Task", "Note", "Conversation")
 SECRET = re.compile(r"(?i)(?:password|passwd|secret|token|api[ _-]?key|authorization)\s*(?:is\b|[:=])|-----BEGIN [A-Z ]*PRIVATE KEY|\b(?:sk-|gh[pousr]_|github_pat_|AKIA)[A-Za-z0-9_-]{10,}|\bBearer\s+\S+")
@@ -95,6 +96,18 @@ class PersonalMemory:
                 except sqlite3.IntegrityError as error:
                     raise ValueError("This memory is already saved.") from error
 
+            # Every valid store must fit in a single re-importable export.
+            self._archive(db)
+
+    @staticmethod
+    def _archive(db):
+        rows = db.execute("SELECT category,title,body,tags FROM record ORDER BY id")
+        data = json.dumps({"version": 1, "records": [vars(Record(*r)) for r in rows]},
+                          ensure_ascii=False).encode("utf-8")
+        if len(data) > 4_000_000:
+            raise ValueError("Memory archive exceeds the 4 MB storage limit.")
+        return data
+
     def records(self, query=""):
         with self.database() as db:
             self.require(db)
@@ -125,17 +138,31 @@ class PersonalMemory:
         if len(data) > 4_000_000:
             raise ValueError("Import exceeds 4 MB.")
         items = json.loads(data)
-        if not isinstance(items, dict) or items.get("version") != 1 or not isinstance(items.get("records"), list):
+        if (not isinstance(items, dict) or set(items) != {"version", "records"} or
+                type(items["version"]) is not int or items["version"] != 1 or
+                not isinstance(items["records"], list) or len(items["records"]) > LIMIT):
             raise ValueError("Invalid memory export.")
         if any(not isinstance(row, dict) or set(row) != {"category","title","body","tags"} for row in items["records"]):
             raise ValueError("Invalid record fields.")
-        self.save([Record(**row) for row in items["records"]])
+        if items["records"]:
+            self.save([Record(**row) for row in items["records"]])
+        else:
+            with self.database() as db:
+                self.require(db)
 
     def export_data(self, path: Path):
-        data = json.dumps({"version": 1, "records": [vars(r) for _, r in self.records()]}, ensure_ascii=False)
-        if len(data.encode()) > 4_000_000:
-            raise ValueError("Export exceeds 4 MB.")
-        path.write_text(data, encoding="utf-8")
+        if path.suffix.lower() != ".json":
+            raise ValueError("Choose a JSON export filename.")
+        with self.database() as db:
+            self.require(db)
+            data = self._archive(db)
+        with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+        try:
+            temporary.write_bytes(data)
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def extract(question: str):

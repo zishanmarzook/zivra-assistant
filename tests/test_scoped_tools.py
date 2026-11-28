@@ -55,3 +55,15 @@ def test_approved_launch_never_substitutes_alias(tmp_path, monkeypatch):
         assert calls == [("calculator", {})]
     finally:
         manager.shutdown()
+
+
+def test_invalid_metadata_and_expired_approval():
+    from time import monotonic
+    from zivra.core.proposals import execute, validate
+    fn = {"name":"media_next","arguments":{}}
+    for call in ({"type":"shell","function":fn}, {"function":dict(fn,index=True)}, {"id":{}, "function":fn}):
+        with pytest.raises(ValueError):
+            validate([call])
+    with pytest.raises(TimeoutError):
+        execute(validate([{"function":fn}]), lambda _: pytest.fail("expired approval dispatched"),
+                approved=True, started=monotonic()-60)
