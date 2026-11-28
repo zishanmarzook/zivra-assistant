@@ -32,6 +32,24 @@ class Assistant:
         self.settings.record(command, response)
         return response
 
+    def dispatch_reviewed(self, intent):
+        from threading import Event
+        from zivra.tools.local import Context, REGISTRY, run_tool
+        from zivra.productivity.tasks import Tasks
+        if intent.action in ("knowledge.search", "memory.search"):
+            ctx = Context(self.settings.directory, self.plugins.execute)
+            return run_tool(intent.action, {"query": intent.detail}, ctx,
+                            frozenset({REGISTRY[intent.action].capability}), Event())
+        if intent.action == "task.create":
+            identifier = Tasks(self.settings.directory).add(intent.detail)
+            return f"Created task #{identifier}."
+        if intent.action == "task.search":
+            rows = Tasks(self.settings.directory).rows(intent.detail)
+            return "\n".join(f"#{r[0]} {r[2]}" for r in rows[:20]) or "No matching tasks."
+        if intent.action == "workflow.system_report":
+            return self.system_workflow()
+        return self.plugins.execute(intent)
+
     def system_workflow(self):
         return run_workflow(SYSTEM_REPORT, self.plugins.execute)
 

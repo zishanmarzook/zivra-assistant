@@ -1,6 +1,7 @@
 """Session-only chat UI. Generated text is always inserted literally."""
 from dataclasses import dataclass, field
 from datetime import datetime
+from html import escape
 from time import monotonic
 
 from PySide6.QtCore import Qt
@@ -154,7 +155,8 @@ class ChatPage(QWidget):
         if not tool:
             return
         approved = QMessageBox.question(self, "Approve tool execution?",
-                f"{tool.name}()\n{tool.description}\nEffect: {tool.effect}",
+                f"<p>{tool.name}({escape(repr(tool.intent.detail)) if tool.parameter else ''})</p>"
+                f"<p>{tool.description}</p><p>Effect: {tool.effect}</p>",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
         if not approved:

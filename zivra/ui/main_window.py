@@ -68,7 +68,7 @@ class MainWindow(QMainWindow):
         self.navigation.setCurrentRow(0)
         self.build_dashboard()
         self.build_chat()
-        self.ai = ChatPage(self, run_job=self.start_job, dispatch=self.assistant.plugins.execute)
+        self.ai = ChatPage(self, run_job=self.start_job, dispatch=self.assistant.dispatch_reviewed)
         self.layouts["AI Chat"].addWidget(self.ai)
         self.knowledge = KnowledgePage(self)
         self.layouts["Knowledge"].addWidget(self.knowledge)
