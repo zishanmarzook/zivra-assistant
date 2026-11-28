@@ -12,6 +12,7 @@ class ModelLab(QWidget):
     def __init__(self, parent=None, provider=None):
         super().__init__(parent)
         self.data_dir = parent.settings.directory if hasattr(parent, "settings") else Path.home()
+        self.data_dir = parent.settings.directory if hasattr(parent, "settings") else Path.home()
         self.provider = provider or Ollama(self)
         self.pending = []
         self.mode = ""

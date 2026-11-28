@@ -243,20 +243,21 @@ class RoutinePanel(QWidget):
         from html import escape
         raw = self.saved.itemData(self.saved.findText(name)) if name else None
         preview = " → ".join(a.describe() for a in validate(raw)) if raw else ""
-        if name and self.window.confirm(f"Schedule {escape(name)} ({freq}) from {escape(due)} while running? "
+        if raw and self.window.confirm(f"Schedule {escape(name)} ({freq}) from {escape(due)} while running? "
                                         + escape(preview)):
-            self.job(lambda: self.store.schedule(name, freq, due), lambda _: self.refresh())
+            self.job(lambda: self.store.schedule(name, freq, due, reviewed=raw), lambda _: self.refresh())
 
     def toggle(self):
         data = self.schedules.currentData()
         if data:
+            raw = None
             if not data[1]:
                 from html import escape
                 raw = self.saved.itemData(self.saved.findText(data[2]))
                 if not raw or not self.window.confirm("Enable schedule for these read-only steps? " +
                         escape(" → ".join(a.describe() for a in validate(raw)))):
                     return
-            self.job(lambda: self.store.set_enabled(data[0], not data[1]), lambda _: self.refresh())
+            self.job(lambda: self.store.set_enabled(data[0], not data[1], reviewed=raw), lambda _: self.refresh())
 
     def unschedule(self):
         data = self.schedules.currentData()

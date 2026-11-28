@@ -8,10 +8,11 @@ from time import monotonic
 from typing import Callable
 
 from zivra.core.commands import Intent
+from zivra.tools.paths import linked, selected, read_regular
 from zivra.tools.project import inspect as inspect_project
 from zivra.memory.extraction import TEXT
 from zivra.memory.knowledge import Knowledge
-from zivra.memory.personal import PersonalMemory
+from zivra.memory.personal import PersonalMemory, SECRET
 
 
 @dataclass(frozen=True)
@@ -37,17 +38,18 @@ def read_source(ctx, query, check):
     sections = []
     for path in paths:
         check()
-        if not path or path.is_symlink() or not path.is_file() or path.suffix.lower() not in TEXT:
+        if not isinstance(path, Path) or path.suffix.lower() not in TEXT:
             raise ValueError("Select supported regular source or text files.")
-        with path.open("rb") as stream:
-            raw = stream.read(8192 // len(paths))
+        raw = read_regular(path, 8192 // len(paths))
+        if SECRET.search(raw.decode("utf-8-sig", errors="replace")):
+            raise ValueError("Selected excerpt contains a possible credential.")
         text = raw.decode("utf-8-sig", errors="replace")
         sections.append(f"{path.name} (excerpt, {len(raw)} bytes)\n{text}")
     return "\n\n".join(sections)
 
 
 def folder(ctx, query, check):
-    path = ctx.selection
+    path = selected(ctx.selection)
     if not path or path.is_symlink() or not path.is_dir():
         raise ValueError("Select a directory.")
     result = []
@@ -56,7 +58,7 @@ def folder(ctx, query, check):
         check()
         if query.casefold() in item.name.casefold():
             result.append(f"{item.name} · {item.suffix.lower() or 'no extension'}")
-            if not item.is_symlink() and item.is_file():
+            if not linked(item) and item.is_file():
                 try:
                     sizes.setdefault(item.stat().st_size, []).append(item.name)
                 except OSError:

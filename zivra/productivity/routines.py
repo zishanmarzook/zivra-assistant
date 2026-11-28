@@ -108,14 +108,17 @@ class Routines:
         with self.database() as db:
             db.execute("DELETE FROM routine WHERE name=?", (name,))
 
-    def schedule(self, name, frequency, due):
+    def schedule(self, name, frequency, due, *, reviewed=None):
         if frequency not in INTERVALS or datetime.strptime(due, FORMAT).strftime(FORMAT) != due:
             raise ValueError("Select a valid recurrence and local date/time.")
         with self.database() as db:
             row = db.execute("SELECT steps FROM routine WHERE name=?", (name,)).fetchone()
             if not row:
                 raise ValueError("Select a saved workflow.")
-            validate(json.loads(row[0]))
+            steps = json.loads(row[0])
+            validate(steps)
+            if reviewed is not None and steps != reviewed:
+                raise ValueError("Workflow changed. Review the current steps before scheduling.")
             try:
                 db.execute("INSERT INTO schedule(name,frequency,first_due,due) VALUES(?,?,?,?)",
                            (name,frequency,due,due))
@@ -126,8 +129,13 @@ class Routines:
         with self.database() as db:
             return db.execute("SELECT id,name,frequency,due,enabled FROM schedule ORDER BY due,id").fetchall()
 
-    def set_enabled(self, identifier, enabled):
+    def set_enabled(self, identifier, enabled, *, reviewed=None):
         with self.database() as db:
+            if enabled and reviewed is not None:
+                row = db.execute("SELECT r.steps FROM routine r JOIN schedule s ON r.name=s.name WHERE s.id=?",
+                                 (identifier,)).fetchone()
+                if not row or json.loads(row[0]) != reviewed:
+                    raise ValueError("Workflow changed. Review the current steps before enabling.")
             if not db.execute("UPDATE schedule SET enabled=? WHERE id=? AND consumed=0",
                               (bool(enabled),identifier)).rowcount:
                 raise ValueError("This schedule has already finished or was removed.")

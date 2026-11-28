@@ -10,16 +10,12 @@ import stat
 import tomllib
 
 from zivra.memory.personal import SECRET
+from zivra.tools.paths import linked as _linked, read_regular, selected
 
 SKIP = {"node_modules", "dist", "build", "vendor", "venv", "env", "coverage", "__pycache__",
         "credentials", "secrets", "private", "target", "site-packages"}
 SOURCE = {".py": "Python", ".js": "JavaScript", ".mjs": "JavaScript", ".jsx": "JavaScript"}
 MANIFESTS = {"pyproject.toml", "package.json", "requirements.txt", "readme.md", "readme.txt"}
-
-
-def _linked(path):
-    info = path.lstat()
-    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 0x400)
 
 
 def _rules(directory, file=None):
@@ -30,7 +26,10 @@ def _rules(directory, file=None):
     if _linked(path) or not path.is_file() or path.stat().st_size > 16384:
         raise ValueError("Unsupported .gitignore. Use explicit source-file selection.")
     result = []
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    raw = read_regular(path, 16385)
+    if len(raw) > 16384:
+        raise ValueError("Oversized ignore file.")
+    for line in raw.decode("utf-8-sig").splitlines():
         pattern = line.rstrip()
         if not pattern or pattern.startswith(("#", "!")):
             continue
@@ -71,9 +70,9 @@ def _text(path, root):
 
 def inspect(ctx, query, check):
     path = ctx.selection
-    if not isinstance(path, Path) or _linked(path) or not path.is_dir():
+    if not isinstance(path, Path) or not selected(path).is_dir():
         raise ValueError("Select a local project directory.")
-    root = path.resolve(strict=True)
+    root = selected(path).resolve(strict=True)
     if (root / ".git").is_file() or (root / ".git").is_symlink():
         raise ValueError("Linked Git metadata is outside this inspector's scope. Select source files in Agents.")
     if not (root / ".git").is_dir() and any((parent / ".git" / "HEAD").is_file() or

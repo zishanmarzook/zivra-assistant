@@ -43,3 +43,12 @@ def test_project_skips_symlinks_and_nested_ignore(tmp_path):
         pass
     report = run_tool("project.inspect", {"query":"external_value"}, Context(tmp_path,None,root), {"project.read"}, Event())
     assert "allowed" in report and "alias.js" not in report and "omit.js" not in report
+
+
+def test_selected_files_reject_traversal_and_credential_excerpt(tmp_path):
+    (tmp_path / "sub").mkdir()
+    path = tmp_path / "note.py"
+    path.write_text("api_key = 'synthetic fixture'")
+    for selected in (path, tmp_path / "sub" / ".." / "note.py"):
+        with pytest.raises(ValueError):
+            run_tool("source.read_selected", {}, Context(tmp_path,None,(selected,)), {"source.read"}, Event())

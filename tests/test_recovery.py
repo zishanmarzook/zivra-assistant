@@ -47,3 +47,12 @@ def test_review_quotes_and_unsupported_claims(tmp_path):
     task.complete(step, 'Observed "Memory pressure low" [E1]\n"Machines melted" [E1]\nOrchids flourish [E1]\nUncited')
     for label in ("Direct quote in E1", "Quote missing", "Potentially unsupported", "Missing citation"):
         assert label in task.citation_review
+
+
+def test_schedule_review_must_match_at_commit(tmp_path):
+    store = Routines(tmp_path)
+    store.save("brief", ["Open tasks"])
+    store.save("brief", ["System report"], replace=True)
+    with pytest.raises(ValueError, match="changed"):
+        store.schedule("brief", "Once", "2026-01-01 09:00", reviewed=["Open tasks"])
+    assert not store.schedules()

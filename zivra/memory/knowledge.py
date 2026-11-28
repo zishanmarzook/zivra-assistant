@@ -7,6 +7,7 @@ import sqlite3
 from dataclasses import dataclass
 from .embeddings import Embedder, pack, unpack
 from .extraction import extract
+from zivra.tools.paths import read_regular
 
 
 @dataclass(frozen=True)
@@ -41,10 +42,7 @@ class Knowledge:
             yield db
 
     def import_file(self, path: Path, replace_id=None):
-        if not path.is_file():
-            raise ValueError("Choose a supported regular text file.")
-        with path.open("rb") as stream:
-            raw = stream.read(512 * 1024 + 1)
+        raw = read_regular(path, 512 * 1024 + 1)
         if len(raw) > 512 * 1024:
             raise ValueError("Import limit is 512 KiB per file.")
         content = extract(path.suffix.lower(), raw)
