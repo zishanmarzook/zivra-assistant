@@ -65,3 +65,28 @@ def test_objective_deadline_prevents_approved_write():
     task.deadline = task.started
     with pytest.raises(TimeoutError):
         task.action(task.next_step, lambda _: pytest.fail(), True)
+
+
+def test_changed_workflow_requires_new_approval(tmp_path):
+    from zivra.productivity.routines import Routines
+    store = Routines(tmp_path)
+    store.save("brief", ["Open tasks"])
+    task = Objective(Request("run workflow: brief"))
+    task.preview_workflow(task.next_step, store)
+    store.save("brief", ["System report"], replace=True)
+    with pytest.raises(ValueError, match="changed"):
+        task.run_workflow(task.next_step, store, lambda _: pytest.fail(), True)
+    assert task.status == "failed"
+    task = Objective(Request("run workflow: brief"))
+    task.preview_workflow(task.next_step, store)
+    task.run_workflow(task.next_step, store, lambda _: "metrics", True)
+    assert task.status == "completed" and "metrics" in task.result
+
+
+def test_reviewer_flags_invalid_evidence_ids(tmp_path):
+    task = Objective(Request("report",frozenset({Source.SYSTEM}),"fixture"))
+    task.read(task.next_step, Context(tmp_path, lambda _: "RAM: 8 GB"))
+    step = task.next_step
+    assert "[E1]" in task.model_input(step)[-1]["content"]
+    task.complete(step, "Claim [E9]")
+    assert "Unknown evidence references: E9" == task.citation_review

@@ -2,7 +2,7 @@
 from pathlib import Path
 from time import monotonic
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
                                QPlainTextEdit, QPushButton, QSplitter, QVBoxLayout, QWidget)
@@ -135,11 +135,11 @@ class CommandCentre(QWidget):
 
     def display(self):
         lines = [f"{i}. {s.agent}   {s.name}   {s.capability}" +
-                 (f"   · approval required {s.argument}" if s.kind == "approval" else "")
+                 (f"   · approval required {s.argument}" if s.kind in ("approval","workflow_run") else "")
                  for i,s in enumerate(self.task.plan, 1)]
         lines.extend(f"{e.seconds:.2f} s   {e.name}   {e.status}" for e in self.task.events)
         self.timeline.setPlainText("\n".join(lines))
-        self.report.setPlainText(self.task.result)
+        self.report.setPlainText("\n\n".join(filter(None, (self.task.result, self.task.citation_review))))
 
     def start(self):
         if not self.task or self.busy or self.task.status != "ready":
@@ -165,6 +165,13 @@ class CommandCentre(QWidget):
             if step.kind == "read":
                 ctx = Context(self.window.settings.directory, self.window.assistant.plugins.execute, self.project)
                 self.window.start_job(lambda: task.read(step, ctx), self.returned)
+            elif step.kind == "workflow_preview":
+                self.window.start_job(lambda: task.preview_workflow(step, self.window.routines.store), self.returned)
+            elif step.kind == "workflow_run":
+                from html import escape
+                approved = self.window.confirm(f"Run {escape(step.argument)}? " + escape(task.evidence[-1].content))
+                self.window.start_job(lambda: task.run_workflow(step, self.window.routines.store,
+                                      self.window.assistant.plugins.execute, approved), self.returned)
             elif step.kind == "approval":
                 from html import escape
                 approved = self.window.confirm(f"Execute {step.name}({escape(step.argument)})? " +

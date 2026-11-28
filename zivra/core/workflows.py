@@ -17,7 +17,7 @@ class Workflow:
 SYSTEM_REPORT = Workflow("system-report", (Intent("status"),), ("system.read",))
 
 
-def run_workflow(workflow, execute, *, approved=False):
+def run_workflow(workflow, execute, *, approved=False, raise_on_failure=False):
     Permissions().require(workflow.permissions)
     if workflow.confirmation_required:
         Permissions.confirm(approved)
@@ -26,6 +26,8 @@ def run_workflow(workflow, execute, *, approved=False):
         try:
             log.append(f"Completed {intent.action}:\n{execute(intent)}")
         except Exception as error:
+            if raise_on_failure:
+                raise
             log.append(f"Failed {intent.action}: {error}. Workflow stopped.")
             break
     return "\n".join(log)

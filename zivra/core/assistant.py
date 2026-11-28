@@ -47,7 +47,7 @@ class Assistant:
             rows = Tasks(self.settings.directory).rows(intent.detail)
             return "\n".join(f"#{r[0]} {r[2]}" for r in rows[:20]) or "No matching tasks."
         if intent.action == "workflow.system_report":
-            return self.system_workflow()
+            return run_workflow(SYSTEM_REPORT, self.plugins.execute, raise_on_failure=True)
         return self.plugins.execute(intent)
 
     def system_workflow(self):

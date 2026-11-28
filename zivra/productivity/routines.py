@@ -170,11 +170,12 @@ class Routines:
         with self.database() as db:
             return db.execute("SELECT name,trigger,started,status FROM run ORDER BY id DESC LIMIT 50").fetchall()
 
-    def run(self, steps, dispatch, cancel, *, name="Manual report", occurrence=None):
+    def run(self, steps, dispatch, cancel, *, name="Manual report", occurrence=None,
+            raise_on_failure=False, deadline=None):
         actions = validate(steps)
         with self.database() as db:
             identifier = occurrence.run if occurrence else self._start(db, name, "Manual", datetime.now())
-        deadline = monotonic() + 30
+        deadline = min(monotonic() + 30, deadline) if deadline is not None else monotonic() + 30
         results = []
         status = "Completed"
         ctx = Context(self.directory,dispatch)
@@ -200,4 +201,7 @@ class Routines:
                 break
         with self.database() as db:
             db.execute("UPDATE run SET status=? WHERE id=?", (status,identifier))
-        return "\n\n".join(results)
+        report = "\n\n".join(results)
+        if raise_on_failure and status != "Completed":
+            raise RuntimeError(report)
+        return report
